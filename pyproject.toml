@@ -34,6 +34,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Optional: modelling in grid_reliability.energy.forecasting only. Upper bounds because
+# newer NumPy and SciPy releases no longer support Python 3.11.
+forecasting = [
+  "numpy>=2.4,<2.5",
+  "scikit-learn>=1.8,<1.9",
+  "scipy>=1.17,<1.18",
+  "joblib>=1.5,<1.6",
+  "threadpoolctl>=3.6,<3.7"
+]
 dev = [
   "mypy>=1.10,<2",
   "pytest>=8.2,<9",
@@ -49,7 +58,10 @@ where = ["src"]
 grid_reliability = ["py.typed"]
 
 [tool.pytest.ini_options]
-addopts = "-ra --strict-markers --strict-config"
+# --cov-config gives child processes the same coverage settings wherever they start.
+# Without it, a helper started from a temporary directory (such as the multiprocessing
+# resource tracker used by scikit-learn) records no branch data and combining fails.
+addopts = "-ra --strict-markers --strict-config --cov-config=pyproject.toml"
 testpaths = ["tests"]
 
 [tool.coverage.run]
@@ -80,4 +92,9 @@ strict = true
 mypy_path = "src"
 packages = ["grid_reliability"]
 warn_unused_configs = true
+
+# These optional forecasting libraries ship no type information.
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "joblib", "threadpoolctl"]
+ignore_missing_imports = true
 

@@ -3,7 +3,10 @@
 This folder documents local short-term electricity demand forecasting over validated interim data.
 
 - [Enterprise experimental design (E03A)](enterprise-experimental-design.md): separate 30-minute
-  design on the synthetic energy benchmark; no models yet
+  design on the synthetic energy benchmark
+- [E03B record](../milestones/enterprise/e03b-energy-forecasting.md) and
+  [generated development results](results/e03b/development-results.md): 30-minute
+  baselines and candidate models on 2023–2024; synthetic data, 2025 not evaluated
 - [Forecasting design](forecasting-design.md)
 - [Feature engineering](feature-engineering.md)
 - [Backtesting and metrics](backtesting-and-metrics.md)

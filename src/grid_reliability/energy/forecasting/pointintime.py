@@ -67,6 +67,11 @@ class ActualSeries:
     def __len__(self) -> int:
         return len(self._starts)
 
+    def observations(self) -> list[Observation]:
+        """Every version, for leakage verification. Never a source of features."""
+
+        return [item for start in self._starts for item in self._versions[start]]
+
     @property
     def last_start(self) -> datetime:
         return self._starts[-1]
@@ -141,6 +146,11 @@ class WeatherForecasts:
 
     def __len__(self) -> int:
         return len(self._records)
+
+    def records(self) -> list[WeatherForecast]:
+        """Every vintage, for leakage verification. Never a source of features."""
+
+        return list(self._records.values())
 
     def get(self, issued_at: datetime, valid_start: datetime) -> WeatherForecast | None:
         return self._records.get((issued_at, valid_start))

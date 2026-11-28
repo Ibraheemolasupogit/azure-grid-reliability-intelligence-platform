@@ -4,16 +4,19 @@ E03A design for forecasting on the synthetic 30-minute benchmark
 ([contracts](../data/energy-data-contracts.md)). It is separate from the legacy hourly
 [forecasting pipeline](forecasting-design.md), which is unchanged.
 
-**No model or baseline has been fitted or evaluated.** All data is invented. **Nothing
-measured here will describe real-world forecasting accuracy.**
+**E03B has fitted and evaluated the baselines and candidates on 2023–2024 only**
+([record](../milestones/enterprise/e03b-energy-forecasting.md)); 2025 has not been
+evaluated. All data is invented. **Nothing measured here describes real-world forecasting
+accuracy.** Sections written at E03A keep their wording unless marked.
 
 Status of each part:
 
 | Part | State |
 | --- | --- |
-| Origins, horizons, splits, point-in-time access, benchmark loading, metric arithmetic | Implemented and tested in [`grid_reliability.energy.forecasting`](../../src/grid_reliability/energy/forecasting/) (standard library only) |
-| Baselines, features, candidates, comparisons, strata, bootstrap, selection, final evaluation | Specified only (E03B or later) |
-| New dependencies | [Proposed](#14-dependency-proposal); none installed or declared |
+| Origins, horizons, splits, point-in-time access, benchmark loading, metric arithmetic | Implemented in E03A in [`grid_reliability.energy.forecasting`](../../src/grid_reliability/energy/forecasting/) (standard library) |
+| Baselines, features, candidates, comparisons, strata, bootstrap, selection | Implemented in E03B; see [section 15](#15-e03b-implementation-clarifications-and-outcome) |
+| Final 2025 evaluation | Specified only; not started |
+| New dependencies | Approved and adopted in E03B as the optional `forecasting` extra |
 
 ## 1. What the benchmark provides
 
@@ -172,8 +175,8 @@ CSV files or private attributes directly. Checksum verification and validation r
 years (neither result is returned by the loader), and the loader parses 2025 timestamps in
 order to discard rows. `scoring_actual` and `training_label` return targets: the API cannot
 stop a caller feeding them into a feature. The metric functions cannot tell where their
-inputs came from. **No feature matrix or fitted preprocessing exists yet**, so E03B must
-repeat the future-perturbation test on its real feature and fitting path.
+inputs came from. At E03A no feature matrix or fitted preprocessing existed; E03B added
+them and repeats the future-perturbation test on the real feature and fitting path.
 
 ## 7. Baselines
 
@@ -334,7 +337,9 @@ ranking here would hold on real data.
 
 ## 14. Dependency proposal
 
-**Not installed, declared or approved.** E03A code uses the standard library only.
+**Approved and adopted in E03B** at the pins below, as the optional `forecasting` extra
+([verification](../milestones/enterprise/e03b-energy-forecasting.md#dependencies)). The
+rest of this section is the E03A proposal as written.
 
 ### Current state
 
@@ -411,3 +416,19 @@ full grid. Real features, categories, platforms and thread counts will differ.
 
 Recommendation: approve NumPy and scikit-learn at the pins above. It is the smallest
 addition that covers **both** interpretable regression and gradient boosting.
+
+## 15. E03B implementation clarifications and outcome
+
+The [E03B record](../milestones/enterprise/e03b-energy-forecasting.md) lists the
+[clarifications fixed before any score existed](../milestones/enterprise/e03b-energy-forecasting.md#clarifications-fixed-before-any-score-existed),
+including how the pooled 5% limit is measured and how trailing temperature windows are
+truncated. The registered thresholds, grids and absolute-error loss were not changed after
+results were seen.
+
+**Outcome that affects this design:** gradient boosting with absolute-error loss can fail
+on solar. It starts from the median training label, which is exactly zero when more than
+half the labels are night zeros, and some such fits predicted zero everywhere
+([evidence](../milestones/enterprise/e03b-energy-forecasting.md#read-first-solar-boosting-failed-to-train-in-some-folds)).
+The design did not anticipate this. Section 8 is left as registered; any correction needs
+an owner decision before the 2025 evaluation and must be disclosed as made after seeing
+2024 results.

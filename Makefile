@@ -1,8 +1,8 @@
-.PHONY: inspect-integrity-ci inspect-integrity-local energy-data-ci energy-data-benchmark clean-energy-data verify-default-profile test-reverse verify-test-isolation verify-test-independence run-ci-profile run-local-profile verify-integrity-ci verify-integrity-local clean-run-state install format lint type-check test test-cov quality generate-data generate-data-ci ingest-data ingest-data-ci validate-data demo-ingestion-ci forecast-data forecast-data-ci forecast-demo assess-asset-health assess-asset-health-ci asset-health-demo predict-outages predict-outages-ci outage-prediction-demo calculate-reliability calculate-reliability-ci reliability-demo monitor-platform monitor-platform-ci monitoring-demo build-assistant-index run-assistant run-assistant-ci evaluate-assistant assistant-demo build-reporting-model build-reporting-model-ci validate-reporting-model reporting-demo validate-iac lint-bicep build-bicep verify-azure-blueprint portfolio-check azure-what-if clean-data clean-interim clean-quarantine clean-ingestion-reports clean-forecasting clean-model-artifacts clean-forecast-reports clean-asset-health clean-asset-health-reports clean-outage-prediction clean-outage-models clean-outage-reports clean-reliability clean-reliability-reports clean-monitoring clean-monitoring-reports clean-assistant clean-assistant-reports clean-reporting clean-reporting-reports clean
+.PHONY: verify-forecasting-install inspect-integrity-ci inspect-integrity-local energy-data-ci energy-data-benchmark clean-energy-data verify-default-profile test-reverse verify-test-isolation verify-test-independence run-ci-profile run-local-profile verify-integrity-ci verify-integrity-local clean-run-state install format lint type-check test test-cov quality generate-data generate-data-ci ingest-data ingest-data-ci validate-data demo-ingestion-ci forecast-data forecast-data-ci forecast-demo assess-asset-health assess-asset-health-ci asset-health-demo predict-outages predict-outages-ci outage-prediction-demo calculate-reliability calculate-reliability-ci reliability-demo monitor-platform monitor-platform-ci monitoring-demo build-assistant-index run-assistant run-assistant-ci evaluate-assistant assistant-demo build-reporting-model build-reporting-model-ci validate-reporting-model reporting-demo validate-iac lint-bicep build-bicep verify-azure-blueprint portfolio-check azure-what-if clean-data clean-interim clean-quarantine clean-ingestion-reports clean-forecasting clean-model-artifacts clean-forecast-reports clean-asset-health clean-asset-health-reports clean-outage-prediction clean-outage-models clean-outage-reports clean-reliability clean-reliability-reports clean-monitoring clean-monitoring-reports clean-assistant clean-assistant-reports clean-reporting clean-reporting-reports clean
 
 install:
 	python3 -m pip install --upgrade pip
-	python3 -m pip install -c constraints.txt -e ".[dev]"
+	python3 -m pip install -c constraints.txt -e ".[dev,forecasting]"
 
 format:
 	python3 -m ruff format .
@@ -57,6 +57,10 @@ verify-default-profile:
 
 clean-run-state:
 	rm -rf outputs/run_state
+
+# The optional extra needed by grid_reliability.energy.forecasting.
+verify-forecasting-install:
+	python3 scripts/verify_forecasting_install.py
 
 # Synthetic 30-minute energy datasets. The CI fixture is not analytical data.
 energy-data-ci:

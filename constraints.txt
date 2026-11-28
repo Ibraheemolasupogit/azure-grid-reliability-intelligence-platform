@@ -1,20 +1,26 @@
 # Exact versions of the project's existing dependencies, used by CI and recommended locally:
-#   python3 -m pip install -c constraints.txt -e ".[dev]"
+#   python3 -m pip install -c constraints.txt -e ".[dev,forecasting]"
 # Captured from the environment used to verify E01 (CPython 3.12). Not hash-locked.
+# The optional forecasting pins were added in E03B and checked on CPython 3.11 and 3.12.
 colorama==0.4.6
 coverage==7.14.3
 exceptiongroup==1.2.2
 iniconfig==2.3.0
+joblib==1.5.3
 mypy==1.16.1
 mypy_extensions==1.1.0
+numpy==2.4.6
 packaging==26.4
 pathspec==1.1.1
 pluggy==1.6.0
 Pygments==2.20.0
-pytest==8.4.1
 pytest-cov==5.0.0
+pytest==8.4.1
 PyYAML==6.0.3
 ruff==0.16.4
+scikit-learn==1.8.0
+scipy==1.17.1
+threadpoolctl==3.6.0
 tomli==2.0.2
 types-PyYAML==6.0.12.20260518
 typing_extensions==4.15.0

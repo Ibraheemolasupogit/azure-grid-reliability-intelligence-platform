@@ -3,9 +3,10 @@
 Proposed expansion into an Enterprise Energy, Grid and Power Systems Intelligence Platform.
 E00–E02 are complete ([E01 record](enterprise/e01-trustworthy-local-baseline.md), commit
 `4ef8c10`; [E02 record](enterprise/e02-energy-data-foundations.md), commit `a053e82`, for
-which the owner reports both workflows passed). E03A is implemented locally and awaiting
-owner review ([record](enterprise/e03a-forecasting-design.md)). Later milestones remain
-proposals.
+which the owner reports both workflows passed). E03A is complete (commit `1d79590`, both
+workflows passed; [record](enterprise/e03a-forecasting-design.md)). E03B is implemented
+locally and awaiting owner review ([record](enterprise/e03b-energy-forecasting.md)). Later
+milestones remain proposals.
 
 ## Owner decisions (recorded at E02 approval)
 
@@ -191,9 +192,9 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 
 | Step | Scope | Status |
 | --- | --- | --- |
-| E03A | [Experimental design](../forecasting/enterprise-experimental-design.md), splits, point-in-time safeguards, metric definitions, dependency proposal. No models | Implemented, awaiting owner review ([record](enterprise/e03a-forecasting-design.md)) |
-| E03B | Baselines, features, ridge and gradient boosting, regional versus global comparison, development folds on 2023–2024 only, artefacts and run records ([proposed scope](enterprise/e03a-forecasting-design.md#recommended-e03b-scope)) | **Not started**; needs approval, including dependencies |
-| Later E03 step | Method freeze and the single 2025 evaluation | Not started; separate owner approval |
+| E03A | [Experimental design](../forecasting/enterprise-experimental-design.md), splits, point-in-time safeguards, metric definitions, dependency proposal. No models | Complete, commit `1d79590` ([record](enterprise/e03a-forecasting-design.md)) |
+| E03B | Baselines, features, ridge and gradient boosting, regional versus pooled comparison, development folds on 2023–2024 only, artefacts and run records | Implemented, awaiting owner review ([record](enterprise/e03b-energy-forecasting.md)) |
+| E03C | Method freeze and the single 2025 evaluation | **Not started**; separate owner approval |
 
 ### E04: Probabilistic forecasting and calibration
 
@@ -317,19 +318,18 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 
 ## 6. Decisions needed from the owner
 
-Before E03B:
+Before E03C:
 
-1. The [dependency proposal](../forecasting/enterprise-experimental-design.md#14-dependency-proposal)
-   (NumPy and scikit-learn recommended). Until approved, the standard library is retained.
-2. The [E03A design choices](enterprise/e03a-forecasting-design.md#decisions-for-owner-review).
+1. The [E03B review decisions](enterprise/e03b-energy-forecasting.md#decisions-for-owner-review),
+   first of all how to treat the solar boosting training failure before 2025 is opened.
 
 Before real data:
 
-3. NESO: exact licence confirmation, then separate download authorisation
+2. NESO: exact licence confirmation, then separate download authorisation
    ([conditions](../data/public-source-assessment.md#3-owner-decisions-e02-acceptance-2026-11-28)).
-4. When, if ever, to revisit the deferred weather sources.
+3. When, if ever, to revisit the deferred weather sources.
 
 ## 7. Recommended next bounded milestone
 
-**E03B: baselines and candidate models on the 2023–2024 development folds**, after E03A
-review. It must not evaluate 2025. E03B has **not** been started.
+**E03C: method freeze and the single 2025 evaluation**, only after E03B review and a
+recorded decision on solar boosting. E03C and E04 have **not** been started.

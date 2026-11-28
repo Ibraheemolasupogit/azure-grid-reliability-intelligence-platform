@@ -235,3 +235,35 @@ evidence is local. No model or baseline has been fitted or evaluated.
 | R-33 | **Mitigated for the supported path:** reserved intervals refused by code | `test_energy_forecasting_safeguards.py::test_containers_and_views_refuse_the_reserved_year`<br>`test_energy_forecasting_safeguards.py::test_loading_drops_reserved_rows_before_parsing_their_values`<br>`test_energy_forecasting_safeguards.py::test_folds_cover_2024_once_in_order_without_reaching_2025` | A2, A6, A7 | Direct file reads bypass it; validation reads all years; aggregate 2025 statistics were previously inspected and the generator was read | Final evaluation |
 | D-03, D-10, D-11 | Replacement **designed** (direct multi-step, purged labels, elapsed-time lags). Legacy defects remain contained and unchanged | Seasonal and label tests above | A2 | No new forecasting model exists | E03B |
 | D-13, D-26 | Open | None | — | Nothing forecasts from the benchmark yet | E03B |
+
+## 10. E03B evidence and traceability
+
+This section records state at E03B and supersedes earlier sections where they differ; they
+are otherwise unchanged. Evidence is in the
+[E03B record](../milestones/enterprise/e03b-energy-forecasting.md). It is local only; the
+changed workflow has not run on GitHub. Test files are `test_energy_forecasting_*.py`.
+
+### 10.1 New risks
+
+| ID | Risk | L | I | Score | Status and mitigation | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R-40 | A model family fails silently on zero-inflated targets. **Occurred:** solar boosting with absolute-error loss predicted zero everywhere in some folds; the selected solar day-ahead model met the necessary condition in four folds without failing | 4 | 4 | 16 | Open. Investigated and disclosed; protocol unchanged. **Owner gate** before 2025 | Why some zero-median fits survive is unknown; **no automatic degeneracy check** | Before E03C |
+| R-41 | Saved boosting artefacts are pickle-based and can run code when loaded | 2 | 4 | 8 | Checksum verified before load; ridge stored as JSON; artefacts local and ignored | A checksum does not make an untrusted file safe | E09 |
+| R-42 | Redistributing environments or images carries bundled-binary licence obligations | 2 | 3 | 6 | Recorded; nothing redistributed | Review before any container or package release | E09, E14 |
+| R-43 | Experiment evidence is lost or cannot be tied to its inputs | 3 | 3 | 9 | Checksummed checkpoints, run manifest, copy under ignored `outputs/` | Not backed up; benchmark manifest and quality-report checksums are not in the run manifest; no consumer run receipt | E03C, E09 |
+
+### 10.2 Updates to existing risks and findings
+
+| ID | E03B update | Regression test | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- |
+| R-07 | **Observed and investigated:** trigger fired for all solar and wind representatives; without forecast weather no region stayed below half the baseline MAE. Open | `test_energy_forecasting_selection.py::test_investigation_triggers_strictly_below_half` | Skill is built into the synthetic data; no real-world claim possible | Real-data step |
+| R-09, R-39 | Reduced: perturbation gate on the real feature and fitting path, 48/48 model checks identical | `test_energy_forecasting_models.py::test_poisoning_the_unknown_changes_no_feature_preprocessing_fit_or_prediction`<br>`test_energy_forecasting_models.py::test_the_gate_fails_when_preprocessing_sees_the_future` | Not tamper-proof; gate covers two folds per technology | — |
+| R-34 | Mitigated: early stopping disabled; random-splitting utilities rejected | `test_energy_forecasting_models.py::test_boosting_runs_every_iteration_without_a_validation_split`<br>`test_energy_forecasting_models.py::test_no_random_splitting_utility_is_imported_or_named` | The library draws a seeded subsample of training rows for bin edges | — |
+| R-35 | Unchanged | None | Cannot be removed or detected by code | — |
+| R-36 | Realised: 240 configurations tuned and selected on the same 12 folds | None | Development scores are optimistic | E03C |
+| R-37 | Frozen diagnostic reported; for solar boosting it contradicts the monthly ladder because of R-40 | None | Final fit has two years of training, the diagnostic one | E03C |
+| R-18 | Mitigated locally: five pins, no advisories reported on 2026-11-28, clean installs on 3.11 and 3.12 on macOS arm64, bundled licences reviewed | CI job `forecasting-install` (not yet run) | Linux unverified; not hash-locked; point-in-time advisory check | CI at commit, E09 |
+| R-38 | Unchanged | None | Newer releases not adopted | E09 |
+| R-33 | Held: no reserved interval trained on, evaluated or used to select | `test_energy_forecasting_models.py::test_the_reserved_year_cannot_be_prepared_trained_or_evaluated` | As in section 9.2 | E03C |
+| D-03, D-10, D-11 | Replaced **in the new energy layer** by direct multi-step forecasting with purged labels and elapsed-time lags. Legacy defects remain contained | Perturbation and label tests above | The legacy pipeline is unchanged | — |
+| D-13, D-26 | Partly addressed: the benchmark is now forecast and evaluated in the new layer | None | Synthetic only; legacy forecasting unchanged | E03 |

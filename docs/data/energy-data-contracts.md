@@ -97,6 +97,9 @@ validation result for a different manifest. It is accident protection, not tampe
 
 ### Run-lineage design for consumers (not yet implemented)
 
+The E03B experiment loads the benchmark through `load_validated_manifest` and records the
+four dataset checksums, but not this design's manifest and quality-report run receipt.
+
 When a stage first consumes an energy dataset (E03):
 
 1. load it only through `load_validated_manifest` with an explicit purpose;

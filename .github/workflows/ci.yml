@@ -13,6 +13,9 @@ jobs:
   quality:
     name: Static checks and test integrity
     runs-on: ubuntu-latest
+    env:
+      # Forecasting tests must run here; without the extra they would silently skip.
+      GRID_REQUIRE_FORECASTING: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -26,7 +29,7 @@ jobs:
       - name: Install project
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -c constraints.txt -e ".[dev]"
+          python -m pip install -c constraints.txt -e ".[dev,forecasting]"
 
       - name: Ruff lint
         run: python -m ruff check .
@@ -122,3 +125,39 @@ jobs:
         run: |
           git diff --exit-code
           test -z "$(git status --porcelain)"
+
+  # Clean installation of the optional forecasting extra. The other jobs above install
+  # only the development extra, which shows the core platform does not need it.
+  forecasting-install:
+    name: Forecasting extra (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.11", "3.12"]
+    env:
+      GRID_REQUIRE_FORECASTING: "1"
+      OMP_NUM_THREADS: "2"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install project with the forecasting extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -c constraints.txt -e ".[dev,forecasting]"
+
+      - name: Verify pinned versions and dependency consistency
+        run: |
+          python -m pip check
+          python scripts/verify_forecasting_install.py
+
+      # Invented data only. The benchmark and the model search are not run in CI.
+      - name: Forecasting tests, including a miniature end-to-end run
+        run: python -m pytest tests/unit/test_energy_forecasting_*.py

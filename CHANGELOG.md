@@ -2,7 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - E03A forecasting experimental design
+## [Unreleased] - E03B multi-horizon forecasting and development evaluation
+
+### Added
+
+- Optional `forecasting` extra (NumPy, scikit-learn and their requirements, pinned) and a
+  CI installation job.
+- Baselines, point-in-time features, ridge and gradient boosting, selection rule,
+  checkpointed experiment CLI with a memory limit, and results for 2023-2024 on synthetic
+  data. 2025 not evaluated; no prediction intervals.
+
+### Known issue
+
+- Solar gradient boosting with the registered absolute-error loss fails in some training
+  windows; see the E03B record.
+
+## E03A forecasting experimental design
 
 ### Added
 

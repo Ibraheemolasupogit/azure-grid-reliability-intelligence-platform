@@ -12,7 +12,7 @@ from __future__ import annotations
 import csv
 from collections import defaultdict
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from grid_reliability.energy.forecasting.pointintime import (
@@ -56,6 +56,9 @@ class DevelopmentData:
     weather: dict[str, WeatherForecasts]
     # Renewable series only: regional installed capacity in MW.
     installed_capacity_mw: dict[SeriesKey, float]
+    # Static topology: region (latitude, longitude) and summed feeder firm capacity in MW.
+    region_coordinates: dict[str, tuple[float, float]] = field(default_factory=dict)
+    firm_capacity_mw: dict[str, float] = field(default_factory=dict)
 
 
 def require_pinned_benchmark(root: Path) -> dict[str, str]:
@@ -95,10 +98,19 @@ def read_development_data(root: Path) -> DevelopmentData:
     """Aggregate feeders to regions. Use :func:`load_development_data` for real work."""
 
     feeder_region: dict[str, str] = {}
+    coordinates: dict[str, tuple[float, float]] = {}
+    firm: dict[str, float] = defaultdict(float)
     with (root / "network_topology.csv").open(encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
             if row["node_type"] == "feeder":
                 feeder_region[row["node_id"]] = row["region_id"]
+                if row.get("firm_capacity_mw"):
+                    firm[row["region_id"]] += float(row["firm_capacity_mw"])
+            elif row["node_type"] == "region":
+                coordinates[row["node_id"]] = (
+                    float(row["latitude_deg"]),
+                    float(row["longitude_deg"]),
+                )
     actuals, capacity = _regional_actuals(root, feeder_region)
     forecasts: dict[str, list[WeatherForecast]] = defaultdict(list)
     for row in development_rows(root / "weather_forecasts.csv", "valid_start_utc"):
@@ -113,7 +125,11 @@ def read_development_data(root: Path) -> DevelopmentData:
             )
         )
     return DevelopmentData(
-        actuals, {key: WeatherForecasts(value) for key, value in forecasts.items()}, capacity
+        actuals,
+        {key: WeatherForecasts(value) for key, value in forecasts.items()},
+        capacity,
+        coordinates,
+        dict(firm),
     )
 
 

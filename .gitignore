@@ -23,6 +23,7 @@ env/
 .mypy_cache/
 .hypothesis/
 .coverage
+.coverage.*
 coverage.xml
 htmlcov/
 
@@ -71,3 +72,6 @@ terraform.tfstate*
 infra/bicep/**/*.json
 infra/bicep/**/*.zip
 infra/bicep/**/*.tar.gz
+
+# Forecasting prediction arrays
+*.npz

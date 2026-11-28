@@ -14,7 +14,11 @@ source .venv/bin/activate
 make install
 ```
 
-`make install` pins the existing dependencies with `constraints.txt`.
+`make install` installs the `dev` and `forecasting` extras, pinned by `constraints.txt`.
+`make quality` needs both, because type checking covers the forecasting modules. To run the
+platform without the optional modelling libraries, install `-e ".[dev]"`; forecasting model
+tests are then skipped. `make verify-forecasting-install` checks the pinned versions. Use a
+virtual environment, not a global Python.
 
 ## Quality Checks
 
