@@ -138,8 +138,9 @@ establish realism or analytical validity.
 
 All energy output must be a directory under the git-ignored `data/processed/energy/`.
 **2025 is reserved as the forecasting test year**: do not use it for feature design, model
-fitting, selection, tuning or threshold choice. This is a rule for E03, not enforced by
-code. Aggregate 2023–2025 statistics were already inspected in E02
+fitting, selection, tuning or threshold choice. E03A enforces this in the
+[forecasting safeguards](../forecasting/enterprise-experimental-design.md#6-implemented-temporal-safeguards)
+(accident prevention, not tamper-proofing; direct file reads bypass it). Aggregate 2023–2025 statistics were already inspected in E02
 ([record](../milestones/enterprise/e02-energy-data-foundations.md#reserved-2025-test-year)).
 
 The configuration loader allows only benchmark data under the benchmark path and requires

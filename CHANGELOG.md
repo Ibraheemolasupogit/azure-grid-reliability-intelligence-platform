@@ -2,7 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - E02 energy data foundations
+## [Unreleased] - E03A forecasting experimental design
+
+### Added
+
+- Experimental design for day-ahead and week-ahead forecasting on the synthetic benchmark.
+- `grid_reliability.energy.forecasting`: origins, splits, reserved-2025 guard,
+  point-in-time views, development-only benchmark loader and metric definitions, with
+  tests. No model or baseline; no new dependency. The legacy pipeline is unchanged.
+
+## E02 energy data foundations
 
 ### Added
 

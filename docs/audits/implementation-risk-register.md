@@ -206,3 +206,32 @@ All evidence is local.
 | R-27 | NESO approved in principle only; others deferred | `test_energy_data.py::test_retrieval_evidence_requires_an_approved_source_and_complete_record` | W2, W8 | Exact licence unconfirmed; no download authorised | Before retrieval |
 | R-29, R-30 | Unchanged; apply when NESO retrieval is authorised | None | None | As stated in 7.1 | E03 onwards |
 | Generated artefacts | Benchmark, fixtures and runtime outputs are ignored; energy output restricted to the ignored directory | `test_generated_artifacts.py::test_generated_data_and_benchmark_files_are_ignored_by_git`<br>`test_generated_artifacts.py::test_energy_data_cannot_be_written_outside_the_ignored_directory` | W8, W9 | `git add -f` would override ignore rules | — |
+
+## 9. E03A evidence and traceability
+
+This section records state at E03A and supersedes earlier sections where they differ; they
+are otherwise unchanged. Codes A1–A9 are defined in the
+[E03A record](../milestones/enterprise/e03a-forecasting-design.md#validation-results). All
+evidence is local. No model or baseline has been fitted or evaluated.
+
+### 9.1 New risks
+
+| ID | Risk | L | I | Score | Status and mitigation | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R-34 | Library defaults introduce random splits (histogram boosting early stopping, `RidgeCV` leave-one-out, shuffled folds) or preprocessing is fitted on later data | 3 | 5 | 15 | Prohibited in the design | No models exist yet, so **nothing enforces this**; E03B needs tests | E03B |
+| R-35 | Feature choices reproduce generator formulae because the generator is known | 4 | 4 | 16 | Static import guard; predeclared bases and grids; disclosed | Cannot be removed; knowledge is not detectable by code | E03B |
+| R-36 | Repeated use of 12 folds for tuning and selection makes development scores optimistic | 4 | 3 | 12 | Bounded grids, predeclared selection rule, frozen 2025 run | Thresholds are judgement; one validation year | E03B |
+| R-37 | The single frozen fit used for 2025 behaves unlike monthly-refit development folds | 3 | 3 | 9 | Frozen diagnostic fold on 2024, reported but not used to select | Diagnostic fit has one year of training, the final fit two | E03B |
+| R-38 | Newer numerical releases drop Python 3.11, so pins age without fixes | 3 | 3 | 9 | Upper bounds; review releases and security notices at adoption | Newer releases not reviewed | E03B, E09 |
+| R-39 | Safeguards are bypassed by reading files directly or using scoring or label values as features | 3 | 5 | 15 | Single supported path; code review; repeat perturbation test on the real feature matrix | Not tamper-proof | E03B |
+
+### 9.2 Updates to existing risks and findings
+
+| ID | E03A update | Regression test | Evidence | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- |
+| R-07 | Open. Strong baselines, investigation trigger and claim limits specified | None | Design sections 11–12 | Skill is built in; no skill measured | E03B |
+| R-09 | Reduced: point-in-time path for the new layer | `test_energy_forecasting_safeguards.py::test_changing_everything_unknown_at_the_origin_changes_no_input`<br>`test_energy_forecasting_safeguards.py::test_only_the_origin_vintage_is_used_with_no_fallback`<br>`test_energy_forecasting_safeguards.py::test_training_labels_must_be_published_by_the_fit_cutoff` | A2, A6, A7 | No feature matrix or fitted preprocessing uses it yet | E03B |
+| R-18 | Dependency proposal prepared; nothing added | None | Design section 14 | 3.11 and Linux installation untested | E03B |
+| R-33 | **Mitigated for the supported path:** reserved intervals refused by code | `test_energy_forecasting_safeguards.py::test_containers_and_views_refuse_the_reserved_year`<br>`test_energy_forecasting_safeguards.py::test_loading_drops_reserved_rows_before_parsing_their_values`<br>`test_energy_forecasting_safeguards.py::test_folds_cover_2024_once_in_order_without_reaching_2025` | A2, A6, A7 | Direct file reads bypass it; validation reads all years; aggregate 2025 statistics were previously inspected and the generator was read | Final evaluation |
+| D-03, D-10, D-11 | Replacement **designed** (direct multi-step, purged labels, elapsed-time lags). Legacy defects remain contained and unchanged | Seasonal and label tests above | A2 | No new forecasting model exists | E03B |
+| D-13, D-26 | Open | None | — | Nothing forecasts from the benchmark yet | E03B |

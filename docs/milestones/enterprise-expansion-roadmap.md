@@ -1,9 +1,11 @@
 # Enterprise Expansion Roadmap
 
 Proposed expansion into an Enterprise Energy, Grid and Power Systems Intelligence Platform.
-E00 and E01 are complete ([E01 record](enterprise/e01-trustworthy-local-baseline.md),
-commit `4ef8c10`). E02 is implemented and awaiting owner review
-([record](enterprise/e02-energy-data-foundations.md)). Later milestones remain proposals.
+E00–E02 are complete ([E01 record](enterprise/e01-trustworthy-local-baseline.md), commit
+`4ef8c10`; [E02 record](enterprise/e02-energy-data-foundations.md), commit `a053e82`, for
+which the owner reports both workflows passed). E03A is implemented locally and awaiting
+owner review ([record](enterprise/e03a-forecasting-design.md)). Later milestones remain
+proposals.
 
 ## Owner decisions (recorded at E02 approval)
 
@@ -153,7 +155,7 @@ milestone and record why.
 
 ### E02: Energy data foundation and contracts
 
-**Status: implemented, awaiting owner review** ([record](enterprise/e02-energy-data-foundations.md)).
+**Status: complete** (commit `a053e82`; [record](enterprise/e02-energy-data-foundations.md)).
 Delivered with synthetic data only. Public data retrieval was **not** performed and needs
 approval, so the "multi-year demand and weather" and forecast-vintage items are met by a
 synthetic benchmark and labelled substitutes. Real-data ingestion and its sufficiency
@@ -184,6 +186,14 @@ The text below is the original proposal.
 - **Optional:** hierarchy reconciliation; further model families.
 - **Exit:** future-perturbation leakage test; skill over baselines by horizon with
   uncertainty, or an honest negative result.
+
+E03 is delivered in separately reviewed steps. The list above is the exit for all of E03.
+
+| Step | Scope | Status |
+| --- | --- | --- |
+| E03A | [Experimental design](../forecasting/enterprise-experimental-design.md), splits, point-in-time safeguards, metric definitions, dependency proposal. No models | Implemented, awaiting owner review ([record](enterprise/e03a-forecasting-design.md)) |
+| E03B | Baselines, features, ridge and gradient boosting, regional versus global comparison, development folds on 2023–2024 only, artefacts and run records ([proposed scope](enterprise/e03a-forecasting-design.md#recommended-e03b-scope)) | **Not started**; needs approval, including dependencies |
+| Later E03 step | Method freeze and the single 2025 evaluation | Not started; separate owner approval |
 
 ### E04: Probabilistic forecasting and calibration
 
@@ -305,15 +315,21 @@ The text below is the original proposal.
 | 9. Operational dashboards | E13 |
 | 10. Azure and targeted GCP | E14, E15 |
 
-## 6. Decisions needed from the owner before real data and E03
+## 6. Decisions needed from the owner
 
-1. NESO: exact licence confirmation, then separate download authorisation
+Before E03B:
+
+1. The [dependency proposal](../forecasting/enterprise-experimental-design.md#14-dependency-proposal)
+   (NumPy and scikit-learn recommended). Until approved, the standard library is retained.
+2. The [E03A design choices](enterprise/e03a-forecasting-design.md#decisions-for-owner-review).
+
+Before real data:
+
+3. NESO: exact licence confirmation, then separate download authorisation
    ([conditions](../data/public-source-assessment.md#3-owner-decisions-e02-acceptance-2026-11-28)).
-2. Any E03 numerical or modelling dependency, by separate proposal. The current decision is
-   to retain the standard library.
-3. When, if ever, to revisit the deferred weather sources.
+4. When, if ever, to revisit the deferred weather sources.
 
 ## 7. Recommended next bounded milestone
 
-**E03: week-ahead demand and renewable forecasting on the synthetic benchmark**, after E02
-review and green workflows. E03 has **not** been started.
+**E03B: baselines and candidate models on the 2023–2024 development folds**, after E03A
+review. It must not evaluate 2025. E03B has **not** been started.
