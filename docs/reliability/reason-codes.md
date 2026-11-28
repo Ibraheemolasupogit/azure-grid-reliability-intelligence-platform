@@ -17,7 +17,10 @@ Reason codes are deterministic metric explanations, not causal claims.
 | `IMPROVING_SAIDI_TREND` | SAIDI improved versus prior period |
 | `IMPROVING_SAIFI_TREND` | SAIFI improved versus prior period |
 | `STRONG_SERVICE_AVAILABILITY` | ASAI is close to one |
-| `NO_UNPLANNED_OUTAGES` | no unplanned outages |
+| `NO_UNPLANNED_OUTAGES` | no new or carried-in unplanned outage |
 | `INSUFFICIENT_POPULATION_DATA` | denominator unavailable or below minimum |
-| `INSUFFICIENT_OUTAGE_HISTORY` | no outage events available |
+| `INSUFFICIENT_OUTAGE_HISTORY` | no new or carried-in outage in the period |
 | `LOW_DATA_COMPLETENESS` | population evidence incomplete |
+| `IMPLAUSIBLE_CUSTOMER_COUNT` | impossible customers off supply; KPIs withheld |
+| `INCOMPLETE_CUSTOMER_POPULATION` | a feeder has no usable population; KPIs withheld |
+| `ASAI_UNDEFINED_WINDOW_EXCEEDED` | defensive: SAIDI exceeds the period, which plausible inputs cannot produce; score withheld |

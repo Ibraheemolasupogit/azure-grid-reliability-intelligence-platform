@@ -1,22 +1,22 @@
 # Known Limitations
 
-State after E01. **The default profile is blocked:** outage prediction and reliability exit 7,
-and the assistant and reporting are refused. The CI profile completes with affected results
-withheld. Defect IDs refer to the
+State after E02. **The default profile is still blocked:** outage prediction exits 7, and the
+assistant and reporting are refused. Reliability now completes. Defect IDs refer to the
 [E00 audit](audits/energy-platform-e00-baseline.md). **A pipeline that completes is not
-evidence that its results are valid.** All data is synthetic.
+evidence that its results are valid.** All data is synthetic; no public data has been used.
 
 | Area | Do not rely on | Defects | Planned fix |
 | --- | --- | --- | --- |
-| Forecast skill | Any accuracy claim; data covers at most 48 hours. Only one-step-ahead is available | D-13, D-26 | E02, E03 |
+| Forecast skill | Any accuracy claim. Forecasting still uses the legacy hourly data (at most 48 hours), not the new benchmark. Only one-step-ahead is available | D-13, D-26 | E03 |
 | Multi-step forecasting | Blocked. Week-ahead forecasting does not exist | D-03, D-10, D-11 | E03 |
 | Prediction intervals | Uncalibrated (`UNCALIBRATED_NOT_VALID`) | D-12 | E04 |
-| Reliability | Withheld where inputs are impossible. Published values still use observed meters as customers; entity ASAI disagrees with SAIDI; outages outside the assessment window are excluded (now counted) | D-04, D-09 | E02 |
-| Synthetic physics | Load and meter energy are not consistent; there is no network model | D-18 | E02, E05 |
-| Daylight saving | Generator mishandles clock changes; keep synthetic ranges clear of them | D-19 | E02 |
+| Reliability | Arithmetic and input bounds are tested, but populations and outages are synthetic, the composite score is unvalidated and there are no customer identifiers. Period CAIDI is not mean interruption duration when downtime crosses a boundary; `monthly` periods are 31-day steps. No regulatory compliance is claimed ([convention](reliability/kpi-definitions.md)) | — | E16, E13 |
+| Legacy synthetic physics | Meter energy, feeder load and weather are not consistent with each other | D-18 (part) | E05 |
+| Energy datasets | Internally consistent only. Not calibrated to real data; demand is generated from weather, and forecast skill is built in. No losses or power flow | D-18 (part) | E03, E05 |
+| Public data | None retrieved. Sources and licences are [assessed](data/public-source-assessment.md) but not approved; file formats are unverified | — | Owner decision |
 | Outage risk | Not validated or evaluable. PR-AUC is wrong; voltage-deviation bounds are wrong; maintenance features are not as-of | D-14, D-15, D-16 (part) | E16 |
 | Asset health | Unvalidated heuristic with little scenario diversity | D-23 | E16 |
 | Monitoring | No drift baselines; forecast and outage checks read only the first entity | D-20 (part), D-21 | E09 |
 | Assistant | Not operationally validated; unverified quotes only | D-01, D-02 (contained, not solved) | E08, E12 |
-| Reporting | DAX has never been executed; only the Python reference is tested. System ASAI is blank | D-17 (part) | E13 |
+| Reporting | DAX has never been executed; only the Python reference is tested. System ASAI is blank because no aggregate measure is implemented. Partial reporting is not implemented | D-17 (part) | E13 |
 | Azure | Bicep not compiled locally (`make validate-iac` exits 3) and not deployable as designed | D-22 | E14 |

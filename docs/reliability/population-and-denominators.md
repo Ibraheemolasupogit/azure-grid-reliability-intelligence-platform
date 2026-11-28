@@ -1,13 +1,27 @@
 # Population and Denominators
 
-The implemented population method is `observed_smart_meters`.
+The implemented population method is `customer_population_register` (changed in E02). The
+earlier `observed_smart_meters` method is no longer accepted: meters are a telemetry sample,
+not the customers served.
 
-For each assessment period, the denominator is the unique count of `meter_id` values observed in validated smart-meter events for the entity hierarchy:
+The register is the synthetic `customer_populations` dataset: one count per feeder and
+customer segment, with an `effective_from` date.
 
-- feeder: unique meters on the feeder;
-- substation: unique meters on feeders belonging to the substation;
-- grid region: unique meters in the region.
+- feeder: sum of its segments;
+- substation and grid region: sum over their feeders in the asset inventory.
 
-This is an observed-meter population, not a certified customer count. It is used because the synthetic data does not provide a separate regulatory customer inventory.
+A feeder is **incomplete** if it has no population, if any of its rows starts after the
+assessment window begins (the whole feeder is excluded, so the denominator cannot silently
+shrink), or if any segment has more observed meters than registered customers. Any entity
+containing an incomplete feeder publishes no KPI (`INCOMPLETE_CUSTOMER_POPULATION`).
 
-Interrupted-customer counts from outage records are not used to infer denominators.
+Interrupted customers must be plausible: no outage, and **no set of simultaneous outages**
+on a feeder, may exceed its population. Intervals are half-open. Without customer
+identifiers, the whole overlapping set is flagged (`IMPLAUSIBLE_CUSTOMER_COUNT`). Repeat
+interruptions at different times are legitimate, so SAIFI can exceed one.
+
+Either problem blocks the default profile (exit 7). Interrupted-customer counts are never
+used to infer denominators.
+
+Limits: the register is synthetic; one count per feeder and segment, with no mid-window
+population change; a segment missing from both the register and telemetry is not detected.

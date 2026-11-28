@@ -46,6 +46,9 @@ PLAUSIBLE_RANGES: dict[str, dict[str, tuple[float, float]]] = {
         "downtime_minutes": (0, 100000),
         "maintenance_cost_gbp": (0, 10000000),
     },
+    "customer_populations": {
+        "customer_count": (1, 100000),
+    },
     "outage_history": {
         "duration_minutes": (0, 100000),
         "customers_interrupted": (0, 10000000),
@@ -58,7 +61,9 @@ def parse_timestamp(value: Any) -> datetime:
     if not isinstance(value, str) or not value:
         raise ValueError("timestamp must be a non-empty string")
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
+    if parsed.tzinfo is None:
+        raise ValueError("timestamp must carry a timezone offset")
+    return parsed.astimezone(UTC)
 
 
 def parse_date(value: Any) -> date:

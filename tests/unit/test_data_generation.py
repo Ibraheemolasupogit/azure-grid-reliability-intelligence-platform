@@ -163,6 +163,7 @@ def test_contracts_load() -> None:
 
     assert set(contracts) == {
         "asset_inventory",
+        "customer_populations",
         "maintenance_logs",
         "outage_history",
         "smart_meter_events",
@@ -183,6 +184,7 @@ def test_writers_manifest_and_file_formats(tmp_path: Path, ci_config) -> None:
     )
     assert set(manifest["datasets"]) == {
         "asset_inventory",
+        "customer_populations",
         "maintenance_logs",
         "outage_history",
         "smart_meter_events",

@@ -1,4 +1,4 @@
-.PHONY: verify-default-profile test-reverse verify-test-isolation verify-test-independence run-ci-profile run-local-profile verify-integrity-ci verify-integrity-local clean-run-state install format lint type-check test test-cov quality generate-data generate-data-ci ingest-data ingest-data-ci validate-data demo-ingestion-ci forecast-data forecast-data-ci forecast-demo assess-asset-health assess-asset-health-ci asset-health-demo predict-outages predict-outages-ci outage-prediction-demo calculate-reliability calculate-reliability-ci reliability-demo monitor-platform monitor-platform-ci monitoring-demo build-assistant-index run-assistant run-assistant-ci evaluate-assistant assistant-demo build-reporting-model build-reporting-model-ci validate-reporting-model reporting-demo validate-iac lint-bicep build-bicep verify-azure-blueprint portfolio-check azure-what-if clean-data clean-interim clean-quarantine clean-ingestion-reports clean-forecasting clean-model-artifacts clean-forecast-reports clean-asset-health clean-asset-health-reports clean-outage-prediction clean-outage-models clean-outage-reports clean-reliability clean-reliability-reports clean-monitoring clean-monitoring-reports clean-assistant clean-assistant-reports clean-reporting clean-reporting-reports clean
+.PHONY: inspect-integrity-ci inspect-integrity-local energy-data-ci energy-data-benchmark clean-energy-data verify-default-profile test-reverse verify-test-isolation verify-test-independence run-ci-profile run-local-profile verify-integrity-ci verify-integrity-local clean-run-state install format lint type-check test test-cov quality generate-data generate-data-ci ingest-data ingest-data-ci validate-data demo-ingestion-ci forecast-data forecast-data-ci forecast-demo assess-asset-health assess-asset-health-ci asset-health-demo predict-outages predict-outages-ci outage-prediction-demo calculate-reliability calculate-reliability-ci reliability-demo monitor-platform monitor-platform-ci monitoring-demo build-assistant-index run-assistant run-assistant-ci evaluate-assistant assistant-demo build-reporting-model build-reporting-model-ci validate-reporting-model reporting-demo validate-iac lint-bicep build-bicep verify-azure-blueprint portfolio-check azure-what-if clean-data clean-interim clean-quarantine clean-ingestion-reports clean-forecasting clean-model-artifacts clean-forecast-reports clean-asset-health clean-asset-health-reports clean-outage-prediction clean-outage-models clean-outage-reports clean-reliability clean-reliability-reports clean-monitoring clean-monitoring-reports clean-assistant clean-assistant-reports clean-reporting clean-reporting-reports clean
 
 install:
 	python3 -m pip install --upgrade pip
@@ -36,19 +36,37 @@ run-ci-profile: generate-data-ci ingest-data-ci forecast-data-ci assess-asset-he
 
 run-local-profile: generate-data ingest-data forecast-data assess-asset-health predict-outages calculate-reliability monitor-platform run-assistant build-reporting-model
 
+# Verification builds and checks a profile in a disposable copy; this tree is not written.
 verify-integrity-ci:
 	python3 scripts/verify_pipeline_integrity.py --profile ci
 
 verify-integrity-local:
 	python3 scripts/verify_pipeline_integrity.py --profile local
 
-# Runs the default profile and succeeds only if it blocks exactly where documented.
+# Read-only inspection of a run you made in this tree (used by CI after run-ci-profile).
+inspect-integrity-ci:
+	python3 scripts/verify_pipeline_integrity.py --profile ci --current-tree
+
+inspect-integrity-local:
+	python3 scripts/verify_pipeline_integrity.py --profile local --current-tree
+
+# Runs the default profile in a disposable copy and succeeds only if it blocks exactly where documented.
 # Success here does not mean the default profile completed.
 verify-default-profile:
 	python3 scripts/verify_default_profile.py
 
 clean-run-state:
 	rm -rf outputs/run_state
+
+# Synthetic 30-minute energy datasets. The CI fixture is not analytical data.
+energy-data-ci:
+	python3 -m grid_reliability.energy.pipeline --config configs/energy_data_ci.yaml
+
+energy-data-benchmark:
+	python3 -m grid_reliability.energy.pipeline --config configs/energy_data_benchmark.yaml
+
+clean-energy-data:
+	rm -rf data/processed/energy
 
 generate-data:
 	python3 -m grid_reliability.data_generation.pipeline --config configs/synthetic_data.yaml
@@ -166,7 +184,7 @@ azure-what-if:
 	bash scripts/azure/what_if.sh --resource-group "$(RESOURCE_GROUP)" --parameters "$(PARAMETERS)"
 
 clean-data:
-	rm -f data/raw/smart_meter_events.jsonl data/raw/substation_events.jsonl data/raw/weather_data.csv data/raw/asset_inventory.csv data/raw/maintenance_logs.csv data/raw/outage_history.csv data/raw/_manifest.json
+	rm -f data/raw/customer_populations.csv data/raw/smart_meter_events.jsonl data/raw/substation_events.jsonl data/raw/weather_data.csv data/raw/asset_inventory.csv data/raw/maintenance_logs.csv data/raw/outage_history.csv data/raw/_manifest.json
 
 clean-interim:
 	rm -f data/interim/*.jsonl

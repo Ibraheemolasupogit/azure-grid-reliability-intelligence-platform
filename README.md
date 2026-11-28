@@ -5,7 +5,8 @@ Grid Reliability Intelligence Platform is a local-first, Azure-mapped portfolio 
 > **Trust notice.** An [independent audit](docs/audits/energy-platform-e00-baseline.md)
 > found that several analytical outputs are not valid. Read
 > [known limitations](docs/known-limitations.md) before using any result. Engineering
-> hardening is recorded in [E01](docs/milestones/enterprise/e01-trustworthy-local-baseline.md). The default local
+> hardening is recorded in [E01](docs/milestones/enterprise/e01-trustworthy-local-baseline.md), and the synthetic
+> energy data foundation in [E02](docs/milestones/enterprise/e02-energy-data-foundations.md). The default local
 > profile is **blocked** by unresolved analytical defects and does not complete.
 
 The repository is complete through **Milestone 12: Portfolio Polish, Final QA, and Interview-Ready Documentation**.
@@ -89,9 +90,14 @@ The project uses synthetic data and local files only. Configuration starts in [c
 
 Each stage runs only when its upstream runs are current and successful (exit code 6
 otherwise); see [run lineage and configuration](docs/operations/run-lineage-and-configuration.md).
-`make run-ci-profile verify-integrity-ci` runs and checks the CI profile, which tests
-pipeline mechanics only. The default profile stops at analytical blockers;
-`make verify-default-profile verify-integrity-local` checks that it stops where documented.
+`make verify-integrity-ci` runs and checks the CI profile, which tests pipeline mechanics
+only. The default profile stops at the outage-evaluation blocker;
+`make verify-default-profile` checks that it stops where documented. Both verification
+commands work in a disposable copy and do not write to your tree. The `run-*`, stage and
+demo targets **do** write to the ignored `data/`, `outputs/` and `reports/` folders.
+`make energy-data-ci` builds and validates the 30-minute energy
+[CI fixture](docs/data/energy-data-contracts.md); `make energy-data-benchmark` builds the
+synthetic analytical benchmark (about 490 MB, ignored by Git).
 
 ```bash
 make generate-data-ci
@@ -137,7 +143,7 @@ python3 -m pytest --cov --cov-report=term-missing
 make test-reverse
 make verify-test-isolation
 make verify-test-independence
-make run-ci-profile verify-integrity-ci
+make verify-integrity-ci
 make verify-azure-blueprint
 make validate-iac
 make portfolio-check

@@ -12,10 +12,10 @@ if ! command -v az >/dev/null 2>&1; then
   exit 3
 fi
 
-if ! az bicep build --file "${MAIN_FILE}" || ! az bicep lint --file "${MAIN_FILE}"; then
+# Compile to stdout and discard it, so nothing in the repository is created or removed.
+if ! az bicep build --file "${MAIN_FILE}" --stdout >/dev/null || ! az bicep lint --file "${MAIN_FILE}"; then
   echo "BICEP_VALIDATION_STATUS=FAILED"
   exit 1
 fi
-rm -f "${ROOT_DIR}/infra/bicep/main.json"
 echo "BICEP_VALIDATION_STATUS=MAIN_TEMPLATE_COMPILED_AND_LINTED"
 echo "Parameter files were not compiled. Nothing was deployed or validated against Azure."

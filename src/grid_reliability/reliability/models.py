@@ -46,7 +46,7 @@ class ReliabilityEntity:
 class PopulationRecord:
     entity: ReliabilityEntity
     observed_meter_count: int
-    estimated_customer_population: int
+    customer_population: int
     population_method: str
     population_completeness_ratio: float
 
@@ -89,6 +89,9 @@ class ReliabilityResult:
     unplanned_outage_count: int
     severe_weather_outage_count: int
     equipment_failure_outage_count: int
+    carried_in_outage_count: int
+    carried_out_outage_count: int
+    carried_in_customer_minutes: float
     customer_interruptions: int
     customer_interruption_minutes: float
     total_outage_duration_minutes: float
@@ -119,6 +122,12 @@ class ReliabilityResult:
 
 
 ReasonDescription: dict[str, str] = {
+    "INCOMPLETE_CUSTOMER_POPULATION": (
+        "A feeder has no usable registered customer population; KPIs are withheld."
+    ),
+    "ASAI_UNDEFINED_WINDOW_EXCEEDED": (
+        "Interruption minutes in the period exceed available customer minutes."
+    ),
     "HIGH_INTERRUPTION_FREQUENCY": "SAIFI is elevated for the assessed entity and period.",
     "HIGH_INTERRUPTION_DURATION": "SAIDI is elevated for the assessed entity and period.",
     "LONG_RESTORATION_TIME": "Mean restoration duration exceeds the configured target.",
@@ -137,7 +146,7 @@ ReasonDescription: dict[str, str] = {
     "INSUFFICIENT_OUTAGE_HISTORY": "No outage events are available for comparison.",
     "LOW_DATA_COMPLETENESS": "Population or optional evidence is incomplete.",
     "IMPLAUSIBLE_CUSTOMER_COUNT": (
-        "An outage interrupts more customers than its feeder serves; KPIs are withheld."
+        "Outages take more customers off supply than their feeder serves; KPIs are withheld."
     ),
 }
 

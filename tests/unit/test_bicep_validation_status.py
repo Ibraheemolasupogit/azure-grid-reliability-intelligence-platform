@@ -14,6 +14,9 @@ from support import REPOSITORY_ROOT
 def _validate(tmp_path: Path, az_exit_code: int | None) -> subprocess.CompletedProcess[str]:
     scripts = tmp_path / "repository/scripts/azure"
     scripts.mkdir(parents=True)
+    existing = tmp_path / "repository/infra/bicep/main.json"
+    existing.parent.mkdir(parents=True)
+    existing.write_text("pre-existing file", encoding="utf-8")
     shutil.copy(REPOSITORY_ROOT / "scripts/azure/validate_bicep.sh", scripts)
     tools = tmp_path / "bin"
     tools.mkdir()
@@ -46,6 +49,8 @@ def test_validation_status_is_reported_honestly(
     tmp_path: Path, az_exit_code: int | None, expected_exit: int, status: str
 ) -> None:
     result = _validate(tmp_path, az_exit_code)
+    kept = tmp_path / "repository/infra/bicep/main.json"
+    assert kept.read_text(encoding="utf-8") == "pre-existing file"
     assert result.returncode == expected_exit, result.stdout + result.stderr
     statuses = [line for line in result.stdout.splitlines() if "VALIDATION_STATUS=" in line]
     assert statuses == [f"BICEP_VALIDATION_STATUS={status}"]

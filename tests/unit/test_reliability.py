@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -66,17 +67,24 @@ def test_population_denominators_are_unique_and_hierarchical(tmp_path: Path) -> 
     populations = build_population(datasets, config)
 
     feeder_populations = {
-        item.entity.entity_id: item.observed_meter_count
+        item.entity.entity_id: item.customer_population
         for item in populations
         if item.entity.entity_type.value == "feeder"
     }
     region_populations = {
-        item.entity.entity_id: item.observed_meter_count
+        item.entity.entity_id: item.customer_population
         for item in populations
         if item.entity.entity_type.value == "grid_region"
     }
-    assert feeder_populations == {"FDR-NORTH-001-01": 3, "FDR-SOUTH-001-01": 3}
-    assert region_populations == {"GRID-NORTH": 3, "GRID-SOUTH": 3}
+    registered: dict[str, int] = {}
+    for row in datasets["customer_populations"]:
+        registered[row["feeder_id"]] = registered.get(row["feeder_id"], 0) + row["customer_count"]
+    assert feeder_populations == registered
+    assert set(registered) == {"FDR-NORTH-001-01", "FDR-SOUTH-001-01"}
+    # One feeder per region here, and the register is far larger than the 3-meter sample.
+    assert sorted(region_populations.values()) == sorted(feeder_populations.values())
+    assert all(item.observed_meter_count == 3 for item in populations)
+    assert min(registered.values()) > 100
 
 
 def test_outage_classification_and_kpi_formulas(tmp_path: Path) -> None:
@@ -88,12 +96,19 @@ def test_outage_classification_and_kpi_formulas(tmp_path: Path) -> None:
     assert excluded == 0
     assert [row.outage_type for row in classified] == ["unplanned", "planned"]
 
-    kpis = reliability_kpis([classified[0]], population=5, period_minutes=120, config=config)
-    assert kpis["saifi"] == 2
-    assert kpis["saidi_minutes"] == 120
+    # 10 of 20 customers off for 60 of 120 minutes.
+    kpis = reliability_kpis(
+        [classified[0]],
+        population=20,
+        period_start=classified[0].outage_start,
+        period_end=classified[0].outage_start + timedelta(minutes=120),
+        config=config,
+    )
+    assert kpis["saifi"] == 0.5
+    assert kpis["saidi_minutes"] == 30
     assert kpis["caidi_minutes"] == 60
-    assert kpis["asai"] == 0.5
-    assert kpis["asui"] == 0.5
+    assert kpis["asai"] == 0.75
+    assert kpis["asui"] == 0.25
     assert kpis["ctaidi_minutes"] is None
     assert kpis["caifi"] is None
 
@@ -124,14 +139,12 @@ def test_pipeline_writes_outputs_metrics_manifest_and_reports(tmp_path: Path) ->
     assert result.report_paths["performance"].exists()
     summary = result.system_summary
     assert summary["total_outages"] == 2
-    # Each fixture outage interrupts over 100 customers on a 3-meter feeder.
-    assert summary["system_saifi"] is None
-    assert summary["system_saidi_minutes"] is None
-    assert summary["system_asai"] is None
+    assert summary["system_saifi"] is not None and 0 < summary["system_saifi"] <= 1
+    # ASAI follows from SAIDI over the 24-hour window.
+    assert summary["system_asai"] == pytest.approx(1 - summary["system_saidi_minutes"] / 1440)
     metrics = json.loads(result.metrics_path.read_text(encoding="utf-8"))
-    assert metrics["counts_by_reliability_band"] == {"INSUFFICIENT_DATA": 6}
-    assert metrics["entities_with_withheld_kpis"] == 6
-    assert len(metrics["implausible_outage_ids"]) == 2
+    assert metrics["implausible_outage_ids"] == []
+    assert metrics["entities_with_withheld_kpis"] == 0
 
 
 def test_cli_success_filter_and_missing_input_failure(
@@ -233,7 +246,7 @@ def _write_reliability_config(workspace: Path, **overrides: object) -> Path:
         "period_frequency": "full",
         "include_planned_outages": True,
         "include_unplanned_outages": True,
-        "customer_population_method": "observed_smart_meters",
+        "customer_population_method": "customer_population_register",
         "minimum_population": 1,
         "minimum_outage_duration_minutes": 0,
         "maximum_outage_duration_minutes": 1440,
@@ -246,7 +259,7 @@ def _write_reliability_config(workspace: Path, **overrides: object) -> Path:
         "benchmark_scope": "entity_type",
         "reliability_band_thresholds": {"weak_max": 50, "watch_max": 70, "stable_max": 85},
         "minimum_data_completeness": 0.5,
-        "schema_version": "7.0.0",
+        "schema_version": "8.0.0",
         "run_id_strategy": "deterministic",
         "max_reason_codes": 5,
     }

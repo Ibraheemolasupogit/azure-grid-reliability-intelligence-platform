@@ -1,0 +1,19 @@
+dataset: renewable_generation
+contract_version: "1.0.0"
+value_type: actual
+description: Half-hourly average embedded generation output. Export to the network is positive. Net demand is demand minus generation.
+primary_key: [geography_id, technology, interval_start_utc]
+fields:
+  - {name: geography_level, type: string, required: true, allowed: [feeder]}
+  - {name: geography_id, type: string, required: true}
+  - {name: technology, type: string, required: true, allowed: [solar, wind]}
+  - {name: interval_start_utc, type: timestamp, unit: utc, required: true}
+  - {name: interval_end_utc, type: timestamp, unit: utc, required: true}
+  - {name: settlement_date, type: date, unit: uk_local_date, required: true}
+  - {name: settlement_period, type: integer, unit: half_hour_index, required: true, minimum: 1, maximum: 50}
+  - {name: generation_mw, type: number, unit: MW, required: true, minimum: 0}
+  - {name: installed_capacity_mw, type: number, unit: MW, required: true, minimum: 0.001}
+  - {name: available_at_utc, type: timestamp, unit: utc, required: true}
+  - {name: data_origin, type: string, required: true, allowed: [ALLOCATED, SYNTHETIC]}
+  - {name: source_id, type: string, required: true}
+  - {name: schema_version, type: string, required: true, allowed: ["1.0.0"]}

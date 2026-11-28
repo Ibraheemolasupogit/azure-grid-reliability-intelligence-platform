@@ -14,7 +14,7 @@ Default component weights:
 | Equipment outage | 0.05 |
 | Data completeness | 0.05 |
 
-Frequency, duration, restoration, severe-weather, and equipment components use bounded inverse scaling. Availability uses `ASAI * 100`. Data completeness uses observed-meter denominator completeness.
+Frequency, duration, restoration, severe-weather, and equipment components use bounded inverse scaling. Availability uses `ASAI * 100`. Data completeness uses the share of an entity's feeders with a usable registered population. The weights and bands are unvalidated. Restoration, severe-weather and equipment components use only interruptions that start in the period, so a period with only carried-in downtime scores full marks on them while its duration and availability components fall.
 
 Default reliability bands:
 

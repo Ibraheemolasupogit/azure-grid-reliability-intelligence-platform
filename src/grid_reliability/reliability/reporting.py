@@ -31,7 +31,8 @@ def write_reports(
     paths["executive"].write_text(_executive(system_summary), encoding="utf-8")
     label_unvalidated(
         paths.values(),
-        "observed meters stand in for customers; ASAI is unresolved; KPIs may be withheld.",
+        "customer denominators are a synthetic register; the reliability score is unvalidated; "
+        "KPIs may be withheld.",
     )
     return paths
 
@@ -89,8 +90,18 @@ def _methodology(config: ReliabilityConfig) -> str:
         "- `SAIFI = total customer interruptions / population denominator`.",
         "- `SAIDI = customer interruption minutes / population denominator`.",
         "- `CAIDI = customer interruption minutes / customer interruptions`.",
-        "- `ASAI = 1 - availability interruption minutes / customer service minutes demanded`.",
+        "- `ASAI = 1 - SAIDI / period minutes`.",
         "- `ASUI = 1 - ASAI`.",
+        "",
+        "## Reporting-Period Convention",
+        "",
+        "- Periods and interruptions are half-open intervals compared in UTC.",
+        "- An interruption counts once, in the period where it starts (SAIFI, event counts).",
+        "- SAIDI, ASAI and durations use only the downtime inside each period, "
+        "including downtime carried in.",
+        "- CAIDI is that downtime over new interruptions, and is null when there are none. "
+        "It is not mean event duration when downtime crosses a boundary.",
+        "- This is a local analytical convention. No regulatory compliance is claimed.",
         "",
         "## Population",
         "",

@@ -12,6 +12,7 @@ import yaml
 
 from grid_reliability.common.config_checks import reject_unknown_keys
 from grid_reliability.common.exceptions import ConfigurationError
+from grid_reliability.energy.timebase import elapsed, localise
 
 SUPPORTED_INTERVALS = {5, 10, 15, 30, 60}
 
@@ -54,7 +55,12 @@ def _parse_timestamp(value: Any, *, field_name: str, timezone_name: str) -> date
     except ValueError as exc:
         raise ConfigurationError(f"{field_name} is not a valid ISO-8601 timestamp.") from exc
     timezone = ZoneInfo(timezone_name)
-    return parsed.replace(tzinfo=timezone) if parsed.tzinfo is None else parsed.astimezone(timezone)
+    if parsed.tzinfo is not None:
+        return parsed.astimezone(timezone)
+    try:
+        return localise(parsed, timezone)
+    except ValueError as exc:
+        raise ConfigurationError(f"{field_name}: {exc}") from exc
 
 
 def _positive_int(raw: dict[str, Any], key: str) -> int:
@@ -128,7 +134,7 @@ def load_generation_config(
     end_timestamp = _parse_timestamp(
         raw.get("end_timestamp"), field_name="end_timestamp", timezone_name=timezone
     )
-    if start_timestamp >= end_timestamp:
+    if elapsed(start_timestamp, end_timestamp).total_seconds() <= 0:
         raise ConfigurationError("start_timestamp must be before end_timestamp.")
 
     selected_output_root = _validate_output_root(output_root or raw.get("output_root", "data/raw"))

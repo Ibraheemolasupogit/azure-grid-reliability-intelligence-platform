@@ -144,7 +144,7 @@ High Outage Risk Count = IF(HASONEVALUE('fact_outage_risk'[model_key]) && HASONE
         _single_grain_ratio(
             "System CAIDI", "customer_interruption_minutes", "customer_interruptions"
         ),
-        """-- Blocked: entity ASAI is not consistent with SAIDI, so no aggregate is published.
+        """-- No aggregate ASAI measure yet: it is owned by the reporting milestone (E13).
 System ASAI = BLANK()""",
         "Active Warning Alerts = CALCULATE(COUNTROWS('fact_monitoring_alert'), 'fact_monitoring_alert'[severity] = \"WARNING\", 'fact_monitoring_alert'[suppressed] = \"False\")",
         "Active Critical Alerts = CALCULATE(COUNTROWS('fact_monitoring_alert'), 'fact_monitoring_alert'[severity] = \"CRITICAL\", 'fact_monitoring_alert'[suppressed] = \"False\")",
@@ -207,7 +207,7 @@ have not been executed against a DAX engine.
 | System SAIFI | 0.000 | One grain, run and period. Blank if any KPI input is withheld. |
 | System SAIDI | 0.0 | One grain, run and period. Blank if any KPI input is withheld. |
 | System CAIDI | 0.0 | One grain, run and period. Blank if any KPI input is withheld. |
-| System ASAI | 0.0000 | Always blank until the ASAI definition is resolved. |
+| System ASAI | 0.0000 | Always blank: no aggregate measure is implemented yet. |
 | Forecast MAE | #,##0.00 | Blank unless run, model, split, horizon and target are single-valued. |
 | Unverified Response Rate | 0.0% | Assistant responses quoting unverified evidence. |
 """

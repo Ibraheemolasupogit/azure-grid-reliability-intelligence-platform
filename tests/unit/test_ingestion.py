@@ -210,8 +210,8 @@ def test_pipeline_writes_interim_reports_and_warning_status(tmp_path: Path) -> N
     result = run_ingestion(config, project_root=workspace)
 
     assert result.status.value == "PASSED_WITH_WARNINGS"
-    assert result.metrics.total_metrics().source_records_discovered == 88
-    assert result.metrics.total_metrics().valid_records == 88
+    assert result.metrics.total_metrics().source_records_discovered == 96
+    assert result.metrics.total_metrics().valid_records == 96
     assert result.metrics.total_metrics().invalid_records == 0
     assert (workspace / "data/interim/smart_meter_events.jsonl").exists()
     assert result.metrics_path.exists()

@@ -43,6 +43,10 @@ Limits of this control:
 - A receipt marked succeeded means the stage executed. Its limitation codes say what is not
   analytically valid; reporting exposes them in `dim_component_run`.
 
+Energy datasets have their own manifests and are not yet part of run receipts. The
+[consumer lineage design](../data/energy-data-contracts.md#run-lineage-design-for-consumers-not-yet-implemented)
+applies when E03 first consumes them.
+
 ## Reproducible execution
 
 Set `SOURCE_DATE_EPOCH` to pin the clock used for generation, ingestion, forecast and
@@ -58,6 +62,7 @@ Unknown keys are rejected by every pipeline loader.
 
 | Setting | Supported value |
 | --- | --- |
+| reliability `customer_population_method` | `customer_population_register` |
 | outage and reliability `analytical_blocker_policy` | `fail` (default), or `withhold` only in the `ci` profile |
 | forecasting `forecast_horizons` | `[1]` only until E03 |
 | `timezone` (ingestion, forecasting), reporting `reporting_timezone` | `UTC` |

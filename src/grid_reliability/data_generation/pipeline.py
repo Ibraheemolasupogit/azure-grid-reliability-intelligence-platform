@@ -14,6 +14,7 @@ from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.common.settings import load_settings
 from grid_reliability.data_generation.assets import generate_assets
 from grid_reliability.data_generation.config import SyntheticDataConfig, load_generation_config
+from grid_reliability.data_generation.customers import generate_customer_populations
 from grid_reliability.data_generation.maintenance import generate_maintenance_logs
 from grid_reliability.data_generation.meters import generate_smart_meter_events
 from grid_reliability.data_generation.models import DatasetBundle, GenerationResult
@@ -29,6 +30,17 @@ JSONL_DATASETS = {
 }
 
 CSV_FIELDS = {
+    "customer_populations": [
+        "population_id",
+        "grid_region",
+        "substation_id",
+        "feeder_id",
+        "customer_segment",
+        "customer_count",
+        "effective_from",
+        "data_origin",
+        "schema_version",
+    ],
     "weather_data": [
         "weather_timestamp",
         "grid_region",
@@ -107,6 +119,7 @@ CSV_FIELDS = {
 }
 
 CSV_DATASETS = {
+    "customer_populations": "customer_populations.csv",
     "weather_data": "weather_data.csv",
     "asset_inventory": "asset_inventory.csv",
     "maintenance_logs": "maintenance_logs.csv",
@@ -119,13 +132,15 @@ def build_dataset_bundle(config: SyntheticDataConfig) -> DatasetBundle:
     network = build_network(config, rng)
     weather = generate_weather(config, network, rng)
     assets = generate_assets(config, network, rng)
+    populations = generate_customer_populations(config, network)
     return DatasetBundle(
         smart_meter_events=generate_smart_meter_events(config, network, rng),
         substation_events=generate_substation_events(config, network, rng),
         weather_data=weather,
         asset_inventory=assets,
         maintenance_logs=generate_maintenance_logs(config, assets, rng),
-        outage_history=generate_outage_history(config, network, assets, rng),
+        outage_history=generate_outage_history(config, network, assets, populations, rng),
+        customer_populations=populations,
     )
 
 
@@ -164,6 +179,11 @@ def generate_datasets(
             output_root / CSV_DATASETS["outage_history"],
             bundle.outage_history,
             CSV_FIELDS["outage_history"],
+        ),
+        "customer_populations": write_csv(
+            output_root / CSV_DATASETS["customer_populations"],
+            bundle.customer_populations,
+            CSV_FIELDS["customer_populations"],
         ),
     }
     generated_at = utc_now().astimezone(ZoneInfo(config.timezone))

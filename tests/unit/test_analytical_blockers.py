@@ -35,7 +35,7 @@ DEFAULT_PROFILE = (
     (forecasting_main, "forecasting", 0),
     (asset_health_main, "asset_health", 0),
     (outage_main, "outage_prediction", EXIT_ANALYTICAL_BLOCK),
-    (reliability_main, "reliability", EXIT_ANALYTICAL_BLOCK),
+    (reliability_main, "reliability", 0),
 )
 
 
@@ -84,25 +84,75 @@ def test_default_profile_blocks_consumers_but_not_forecasting(
     monitoring = load_monitoring_config("configs/monitoring.yaml", project_root=root)
     result = run_monitoring(monitoring, project_root=root)
     health = {r.component_name: r.status.value for r in result.records["pipeline_health"]}
-    assert health["outage_prediction"] == health["reliability"] == "FAILED"
+    assert health["outage_prediction"] == "FAILED"
+    assert health["reliability"].startswith("HEALTHY")
     assert health["forecasting"].startswith("HEALTHY")
-    for group, component in (
-        ("model_health", "outage_prediction"),
-        ("analytical_health", "reliability"),
-    ):
-        rows = [r for r in result.records[group] if r.component_name == component]
-        assert [(r.reason_code, r.status.value, r.metric_value) for r in rows] == [
-            ("RUN_NOT_CONSUMABLE", "NOT_AVAILABLE", None)
-        ]
+    rows = [r for r in result.records["model_health"] if r.component_name == "outage_prediction"]
+    assert [(r.reason_code, r.status.value, r.metric_value) for r in rows] == [
+        ("RUN_NOT_CONSUMABLE", "NOT_AVAILABLE", None)
+    ]
 
     assert assistant_main(["--config", "configs/genai_assistant.yaml"]) == EXIT_UPSTREAM_BLOCKED
     assert reporting_main(["--config", "configs/reporting.yaml"]) == EXIT_UPSTREAM_BLOCKED
     assert not list(root.glob("outputs/reporting/*/*"))
 
     require_stage(root, "forecasting", "local")
-    for stage in ("outage_prediction", "reliability"):
-        receipt = read_receipt(root, stage)
-        assert receipt is not None
-        assert receipt.stage_status.startswith("BLOCKED_ANALYTICAL_")
-        with pytest.raises(UpstreamError, match="UPSTREAM_NOT_SUCCEEDED"):
-            require_stage(root, stage, "local")
+    require_stage(root, "reliability", "local")
+    receipt = read_receipt(root, "outage_prediction")
+    assert receipt is not None
+    assert receipt.stage_status == "BLOCKED_ANALYTICAL_OUTAGE_NOT_EVALUABLE"
+    with pytest.raises(UpstreamError, match="UPSTREAM_NOT_SUCCEEDED"):
+        require_stage(root, "outage_prediction", "local")
+
+
+@pytest.mark.parametrize(
+    ("dataset", "column", "value", "blocker"),
+    [
+        (
+            "outage_history",
+            "customers_interrupted",
+            "100000",
+            "RELIABILITY_IMPLAUSIBLE_CUSTOMER_COUNTS",
+        ),
+        # A population that does not yet apply leaves the feeder without a denominator.
+        (
+            "customer_populations",
+            "effective_from",
+            "2027-01-01",
+            "RELIABILITY_INCOMPLETE_CUSTOMER_POPULATION",
+        ),
+    ],
+)
+def test_bad_reliability_inputs_still_block_the_default_profile(
+    dataset: str,
+    column: str,
+    value: str,
+    blocker: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = copy_workspace(tmp_path)
+    monkeypatch.chdir(root)
+    assert generation_main(["--config", "configs/synthetic_data.yaml"]) == 0
+    path = root / f"data/raw/{dataset}.csv"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    fields = lines[1].split(",")
+    fields[lines[0].split(",").index(column)] = value
+    lines[1] = ",".join(fields)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (root / "data/raw/_manifest.json").unlink()
+    config = root / "configs/ingestion.yaml"
+    config.write_text(
+        config.read_text(encoding="utf-8")
+        .replace("require_manifest: true", "require_manifest: false")
+        .replace("verify_manifest_checksums: true", "verify_manifest_checksums: false"),
+        encoding="utf-8",
+    )
+    assert ingestion_main(["--config", "configs/ingestion.yaml"]) == 0
+
+    assert reliability_main(["--config", "configs/reliability.yaml"]) == EXIT_ANALYTICAL_BLOCK
+    receipt = read_receipt(root, "reliability")
+    assert receipt is not None
+    assert receipt.stage_status == f"BLOCKED_ANALYTICAL_{blocker}"
+    with pytest.raises(UpstreamError, match="UPSTREAM_NOT_SUCCEEDED"):
+        require_stage(root, "reliability", "local")

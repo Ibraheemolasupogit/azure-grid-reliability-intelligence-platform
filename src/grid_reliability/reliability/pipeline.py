@@ -33,18 +33,22 @@ from grid_reliability.reliability.data import (
     count_outages_outside_assessment,
     load_inputs,
 )
+from grid_reliability.reliability.kpis import service_availability
 from grid_reliability.reliability.models import ReliabilityError, ReliabilityResult
 from grid_reliability.reliability.outage_classification import classify_outages
 from grid_reliability.reliability.persistence import write_outputs
 from grid_reliability.reliability.plausibility import (
     IMPLAUSIBLE_REASON,
+    INCOMPLETE_POPULATION_REASON,
     implausible_outage_ids,
 )
-from grid_reliability.reliability.population import build_population, feeder_meter_counts
+from grid_reliability.reliability.population import build_population, feeder_customer_counts
 from grid_reliability.reliability.reporting import write_reports
 from grid_reliability.reliability.trends import TrendRow, calculate_trends
 
 BLOCKER_IMPLAUSIBLE = "RELIABILITY_IMPLAUSIBLE_CUSTOMER_COUNTS"
+BLOCKER_INCOMPLETE = "RELIABILITY_INCOMPLETE_CUSTOMER_POPULATION"
+WITHHELD_REASONS = frozenset({IMPLAUSIBLE_REASON, INCOMPLETE_POPULATION_REASON})
 
 
 @dataclass(frozen=True)
@@ -99,17 +103,30 @@ def run_reliability(
     datasets, input_checksums, missing_optional = load_inputs(root / config.interim_root, config)
     populations = build_population(datasets, config)
     outages, excluded_outages = classify_outages(datasets["outage_history"], config)
-    implausible = implausible_outage_ids(outages, feeder_meter_counts(datasets))
+    implausible = implausible_outage_ids(outages, feeder_customer_counts(datasets, config))
+    incomplete = sorted(
+        item.entity.entity_id for item in populations if item.population_completeness_ratio < 1
+    )
     results = calculate_results(
         populations, outages, config, effective_run_id, implausible_outages=implausible
     )
     trends = calculate_trends(results)
     benchmarks = calculate_benchmarks(results, config.benchmark_method)
-    system_summary = _system_summary(results, outages)
+    system_summary = _system_summary(results, outages, config.assessment_start)
     metrics = _metrics(results, outages, excluded_outages, missing_optional, trends, benchmarks)
     metrics["implausible_outage_ids"] = sorted(implausible)
+    metrics["entities_with_incomplete_population"] = incomplete
     metrics["entities_with_withheld_kpis"] = sum(
-        1 for row in results if IMPLAUSIBLE_REASON in row.reason_codes
+        1 for row in results if WITHHELD_REASONS.intersection(row.reason_codes)
+    )
+    new_outages = [o for o in outages if o.outage_start >= config.assessment_start]
+    metrics["new_outage_count"] = len(new_outages)
+    metrics["outages_carried_into_assessment_start"] = len(outages) - len(new_outages)
+    # Incidence counts exclude carried-in records, which began in an earlier window.
+    for kind in ("planned", "unplanned"):
+        metrics[f"{kind}_outage_count"] = sum(1 for o in new_outages if o.outage_type == kind)
+    metrics["outages_extending_beyond_assessment_end"] = sum(
+        1 for outage in outages if outage.restoration_time > config.assessment_end
     )
     metrics["outages_outside_assessment_window"] = count_outages_outside_assessment(
         root / config.interim_root, config
@@ -145,10 +162,12 @@ def run_reliability(
         results,
         system_summary,
     )
-    limitations = ["ASAI_DEFINITION_UNRESOLVED", "POPULATION_IS_OBSERVED_METERS"]
+    limitations = ["POPULATION_IS_SYNTHETIC_REGISTER", "RELIABILITY_SCORE_NOT_VALIDATED"]
     if implausible:
         limitations.append("RELIABILITY_KPIS_WITHHELD_IMPLAUSIBLE_INPUT")
-    blocker = BLOCKER_IMPLAUSIBLE if implausible else None
+    if incomplete:
+        limitations.append("RELIABILITY_KPIS_WITHHELD_INCOMPLETE_POPULATION")
+    blocker = BLOCKER_IMPLAUSIBLE if implausible else BLOCKER_INCOMPLETE if incomplete else None
     blocked = blocker is not None and config.analytical_blocker_policy == "fail"
     finish_stage(
         root,
@@ -180,25 +199,27 @@ def run_reliability(
 def _system_summary(
     results: list[ReliabilityResult],
     outages: list[Any],
+    assessment_start: datetime,
 ) -> dict[str, Any]:
+    """Whole-window system values from region rows across every period."""
+
     region_rows = [row for row in results if row.entity.entity_type.value == "grid_region"]
-    population = sum(row.population_denominator for row in region_rows)
+    # A region's customers count once, however many periods it has rows for.
+    population = sum(
+        {row.entity.entity_id: row.population_denominator for row in region_rows}.values()
+    )
+    new_outages = [outage for outage in outages if outage.outage_start >= assessment_start]
     interruptions = sum(row.customer_interruptions for row in region_rows)
     interruption_minutes = sum(row.customer_interruption_minutes for row in region_rows)
-    period_minutes = (
-        (region_rows[0].period_end - region_rows[0].period_start).total_seconds() / 60
-        if region_rows
-        else 0
+    period_minutes = sum(
+        (end - start).total_seconds() / 60
+        for start, end in {(row.period_start, row.period_end) for row in region_rows}
     )
     saifi = interruptions / population if population else None
     saidi = interruption_minutes / population if population else None
     caidi = interruption_minutes / interruptions if interruptions else None
-    asai = (
-        1 - min(interruption_minutes, population * period_minutes) / (population * period_minutes)
-        if population and period_minutes
-        else None
-    )
-    if any(IMPLAUSIBLE_REASON in row.reason_codes for row in region_rows):
+    asai = service_availability(saidi, period_minutes)
+    if any(WITHHELD_REASONS.intersection(row.reason_codes) for row in region_rows):
         saifi = saidi = caidi = asai = None
     band_counts = _counts(row.reliability_band.value for row in results)
     lowest = sorted(
@@ -211,10 +232,11 @@ def _system_summary(
             1 for row in results if row.reliability_band.value == "INSUFFICIENT_DATA"
         ),
         "population_denominator": population,
-        "total_outages": len(outages),
+        "total_outages": len(new_outages),
         "total_unplanned_outages": sum(
-            1 for outage in outages if outage.outage_type == "unplanned"
+            1 for outage in new_outages if outage.outage_type == "unplanned"
         ),
+        "carried_in_outages": len(outages) - len(new_outages),
         "customer_interruptions": interruptions,
         "system_saifi": saifi,
         "system_saidi_minutes": saidi,
@@ -229,8 +251,12 @@ def _system_summary(
             }
             for row in lowest
         ],
-        "severe_weather_event_count": sum(1 for outage in outages if outage.severe_weather_related),
-        "equipment_related_outage_count": sum(1 for outage in outages if outage.equipment_related),
+        "severe_weather_event_count": sum(
+            1 for outage in new_outages if outage.severe_weather_related
+        ),
+        "equipment_related_outage_count": sum(
+            1 for outage in new_outages if outage.equipment_related
+        ),
         "synthetic_data_declaration": "Reliability analytics use fictional synthetic data only.",
     }
 
@@ -306,15 +332,22 @@ def _manifest(
         "null_kpi_counts": metrics["null_kpi_counts"],
         "repository_revision": _repo_revision(root),
         "assumptions": [
-            "Population denominator is observed unique smart meters during the assessment period.",
+            "The denominator is the synthetic registered customer population per feeder.",
+            "Periods are half-open and compared as UTC instants.",
+            "Interruption incidence (SAIFI and event counts) belongs to the period of its start.",
+            "Durations and customer-minutes are the overlap with each period, "
+            "including carried-in downtime.",
+            "CAIDI is period customer-minutes over new customer interruptions; "
+            "it is not mean event duration when downtime crosses a boundary.",
+            "ASAI = 1 - SAIDI / period minutes.",
             "CTAIDI and CAIFI are not calculated because distinct interrupted customer IDs "
             "are absent.",
             "SAIDI and SAIFI use event-level customer interruption values.",
-            "Availability overlap handling uses merged outage windows for entity outage time.",
+            "Simultaneous outages on a feeder may not together exceed its population.",
         ],
         "limitations": [
             "Synthetic data only.",
-            "Not a regulatory submission.",
+            "Not a regulatory submission; no regulatory compliance is claimed.",
             "No Azure resources, dashboards, optimisation, or automated control.",
         ],
         "synthetic_data_declaration": "Reliability analytics use fictional synthetic data only.",
@@ -400,7 +433,7 @@ def main(argv: list[str] | None = None) -> int:
                 "status": "blocked_analytical",
                 "run_id": result.run_id,
                 "blocker": result.blocker,
-                "detail": "Outages interrupt more customers than their feeders serve. "
+                "detail": "Customer inputs are impossible or incomplete. "
                 "Affected KPIs are withheld and the run is not consumable downstream.",
             }
         )

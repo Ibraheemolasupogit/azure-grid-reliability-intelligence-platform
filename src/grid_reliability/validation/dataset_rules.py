@@ -192,12 +192,39 @@ def chronology_issues(
     return issues
 
 
+def population_version_issues(
+    records: list[dict[str, Any]],
+) -> dict[int, list[ValidationIssue]]:
+    """A second count for one feeder and segment would double the denominator."""
+
+    seen: set[tuple[Any, Any]] = set()
+    issues: dict[int, list[ValidationIssue]] = defaultdict(list)
+    for index, record in enumerate(records):
+        key = (record.get("feeder_id"), record.get("customer_segment"))
+        if key in seen:
+            issues[index].append(
+                ValidationIssue(
+                    IssueCode.DUPLICATE_PRIMARY_KEY,
+                    Severity.ERROR,
+                    "customer_populations",
+                    "More than one population for this feeder and segment.",
+                    observed_value="|".join(str(value) for value in key),
+                    expected_rule="one population per feeder and segment",
+                )
+            )
+        seen.add(key)
+    return issues
+
+
 def validate_dataset_rules(
     dataset_name: str,
     records: list[dict[str, Any]],
     contract: dict[str, Any],
 ) -> dict[int, list[ValidationIssue]]:
     issues = duplicate_issues(dataset_name, records, contract)
+    if dataset_name == "customer_populations":
+        for index, index_issues in population_version_issues(records).items():
+            issues[index].extend(index_issues)
     chronology = chronology_issues(dataset_name, records)
     for index, index_issues in chronology.items():
         issues[index].extend(index_issues)

@@ -1,7 +1,9 @@
-"""Observed-meter population denominators."""
+"""Customer denominators from the registered customer population."""
 
 from __future__ import annotations
 
+from collections import Counter
+from datetime import date
 from typing import Any
 
 from grid_reliability.reliability.config import ReliabilityConfig
@@ -9,56 +11,105 @@ from grid_reliability.reliability.models import (
     AggregationLevel,
     PopulationRecord,
     ReliabilityEntity,
+    ReliabilityError,
 )
+
+
+def segment_customer_counts(
+    datasets: dict[str, list[dict[str, Any]]], config: ReliabilityConfig
+) -> dict[tuple[str, str], int]:
+    """Registered customers per feeder and segment for the whole assessment window.
+
+    If any row of a feeder starts after the window begins, the whole feeder is left
+    out: using only its other segments would silently shrink the denominator. Version
+    2.0.0 registers hold one count per feeder and segment.
+    """
+
+    counts: dict[tuple[str, str], int] = {}
+    not_effective: set[str] = set()
+    for row in datasets["customer_populations"]:
+        key = (str(row["feeder_id"]), str(row["customer_segment"]))
+        if key in counts:
+            raise ReliabilityError(f"Duplicate customer population for {key}.")
+        counts[key] = int(row["customer_count"])
+        if date.fromisoformat(str(row["effective_from"])) > config.assessment_start.date():
+            not_effective.add(key[0])
+    return {key: value for key, value in counts.items() if key[0] not in not_effective}
+
+
+def feeder_customer_counts(
+    datasets: dict[str, list[dict[str, Any]]], config: ReliabilityConfig
+) -> dict[str, int]:
+    counts: Counter[str] = Counter()
+    for (feeder_id, _), customers in segment_customer_counts(datasets, config).items():
+        counts[feeder_id] += customers
+    return dict(counts)
+
+
+def feeder_meter_counts(datasets: dict[str, list[dict[str, Any]]]) -> dict[str, int]:
+    """Observed meters per feeder. Telemetry never contributes to a denominator."""
+
+    return dict(Counter(feeder for feeder, _ in _segment_meters(datasets).elements()))
+
+
+def _segment_meters(datasets: dict[str, list[dict[str, Any]]]) -> Counter[tuple[str, str]]:
+    meters = {
+        (str(row["meter_id"]), str(row["feeder_id"]), str(row["customer_segment"]))
+        for row in datasets.get("smart_meter_events", [])
+    }
+    return Counter((feeder, segment) for _, feeder, segment in meters)
 
 
 def build_population(
     datasets: dict[str, list[dict[str, Any]]],
     config: ReliabilityConfig,
 ) -> list[PopulationRecord]:
-    entities = _entities(datasets["asset_inventory"], config)
-    meter_rows = datasets.get("smart_meter_events", [])
-    meters_by_feeder: dict[str, set[str]] = {}
-    meters_by_substation: dict[str, set[str]] = {}
-    meters_by_region: dict[str, set[str]] = {}
-    for row in meter_rows:
-        meter_id = str(row["meter_id"])
+    """One denominator per entity, summed over its feeders in the asset inventory.
+
+    A feeder is complete only when it has a registered population and no segment has
+    more observed meters than registered customers. An entity with any incomplete
+    feeder has a completeness ratio below one and publishes no KPI. A segment absent
+    from the register and from telemetry cannot be detected.
+    """
+
+    inventory = datasets["asset_inventory"]
+    customers = feeder_customer_counts(datasets, config)
+    registered = segment_customer_counts(datasets, config)
+    meters = feeder_meter_counts(datasets)
+    inconsistent = {
+        key[0]
+        for key, observed in _segment_meters(datasets).items()
+        if observed > registered.get(key, 0)
+    }
+    members: dict[tuple[AggregationLevel, str], set[str]] = {}
+    for row in inventory:
+        if row["asset_type"] != "feeder":
+            continue
         feeder_id = str(row["feeder_id"])
-        substation_id = str(row["substation_id"])
-        region = str(row["grid_region"])
-        meters_by_feeder.setdefault(feeder_id, set()).add(meter_id)
-        meters_by_substation.setdefault(substation_id, set()).add(meter_id)
-        meters_by_region.setdefault(region, set()).add(meter_id)
+        for level, entity_id in (
+            (AggregationLevel.GRID_REGION, str(row["grid_region"])),
+            (AggregationLevel.SUBSTATION, str(row["substation_id"])),
+            (AggregationLevel.FEEDER, feeder_id),
+        ):
+            members.setdefault((level, entity_id), set()).add(feeder_id)
     records: list[PopulationRecord] = []
-    for entity in entities:
-        if entity.entity_type == AggregationLevel.FEEDER:
-            meters = meters_by_feeder.get(entity.entity_id, set())
-        elif entity.entity_type == AggregationLevel.SUBSTATION:
-            meters = meters_by_substation.get(entity.entity_id, set())
-        else:
-            meters = meters_by_region.get(entity.entity_id, set())
-        population = len(meters)
+    for entity in _entities(inventory, config):
+        feeders = members.get((entity.entity_type, entity.entity_id), set())
+        complete = {
+            feeder
+            for feeder in feeders
+            if customers.get(feeder, 0) > 0 and feeder not in inconsistent
+        }
         records.append(
             PopulationRecord(
                 entity=entity,
-                observed_meter_count=population,
-                estimated_customer_population=population,
+                observed_meter_count=sum(meters.get(feeder, 0) for feeder in feeders),
+                customer_population=sum(customers.get(feeder, 0) for feeder in feeders),
                 population_method=config.customer_population_method,
-                population_completeness_ratio=1.0
-                if population >= config.minimum_population
-                else 0.0,
+                population_completeness_ratio=len(complete) / len(feeders) if feeders else 0.0,
             )
         )
     return sorted(records, key=lambda item: (item.entity.entity_type.value, item.entity.entity_id))
-
-
-def feeder_meter_counts(datasets: dict[str, list[dict[str, Any]]]) -> dict[str, int]:
-    """Observed meters per feeder, independent of the configured aggregation levels."""
-
-    meters: dict[str, set[str]] = {}
-    for row in datasets.get("smart_meter_events", []):
-        meters.setdefault(str(row["feeder_id"]), set()).add(str(row["meter_id"]))
-    return {feeder: len(values) for feeder, values in meters.items()}
 
 
 def _entities(

@@ -11,7 +11,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_TREES = ("data", "outputs", "reports", "dashboard")
 RUNTIME_ONLY = {"data", "outputs", "reports"}
-SKIPPED = {".git", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
+SKIPPED = {
+    ".git",
+    ".venv",
+    "venv",
+    ".env",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+}
 SENTINELS = (
     "data/raw/smart_meter_events.jsonl",
     "data/raw/_manifest.json",
@@ -40,8 +49,13 @@ def create_copy(destination: Path) -> Path:
 
 
 def environment(copy: Path, **extra: str) -> dict[str, str]:
+    # A disposable copy must not join the caller's coverage measurement: its source files
+    # would be counted as additional, mostly unexecuted, code.
+    inherited = {
+        k: v for k, v in os.environ.items() if not k.startswith(("COV_CORE_", "COVERAGE_"))
+    }
     return {
-        **os.environ,
+        **inherited,
         "PYTHONPATH": str(copy / "src"),
         "PYTHONDONTWRITEBYTECODE": "1",
         **extra,

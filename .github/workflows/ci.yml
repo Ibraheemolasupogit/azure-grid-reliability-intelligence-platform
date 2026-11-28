@@ -67,13 +67,17 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -c constraints.txt -e ".[dev]"
 
+      # Lightweight fixture only. The analytical benchmark is not built in CI.
+      - name: Generate and validate the energy data CI fixture
+        run: make energy-data-ci
+
       - name: Run all nine stages before tests
         run: make run-ci-profile
 
       # Receipts, reporting keys, grain reconciliation, references, assistant
       # containment, unknown entities and upstream failure propagation.
       - name: Verify pipeline integrity before tests
-        run: make verify-integrity-ci
+        run: make inspect-integrity-ci
 
       - name: Tests leave the populated working tree unchanged
         run: |
@@ -85,7 +89,7 @@ jobs:
         run: make run-ci-profile
 
       - name: Verify pipeline integrity after tests
-        run: make verify-integrity-ci
+        run: make inspect-integrity-ci
 
       - name: Tracked files unchanged and runtime files ignored
         run: |
@@ -113,9 +117,6 @@ jobs:
       # A green job means the expected failures occurred, not that the profile completed.
       - name: Supported stages succeed; blocked stages fail explicitly
         run: make verify-default-profile
-
-      - name: Verify blocked state
-        run: make verify-integrity-local
 
       - name: Tracked files unchanged and runtime files ignored
         run: |

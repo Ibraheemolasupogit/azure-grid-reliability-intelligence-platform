@@ -1,0 +1,13 @@
+# Synthetic analytical benchmark. Generated locally and never committed.
+purpose: analytical_benchmark
+random_seed: 20260201
+start_utc: "2023-01-01T00:00:00Z"
+end_utc: "2026-01-01T00:00:00Z"
+number_of_regions: 3
+substations_per_region: 2
+feeders_per_substation: 2
+forecast_horizon_days: 9
+forecast_availability_delay_minutes: 300
+actual_publication_delay_minutes: 1440
+interruptions_per_feeder_year: 3.0
+output_root: data/processed/energy/benchmark

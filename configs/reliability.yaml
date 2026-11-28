@@ -3,7 +3,7 @@ interim_root: data/interim
 output_root: outputs/reliability
 report_root: reports/reliability
 assessment_start: "2026-01-01T00:00:00Z"
-assessment_end: "2026-01-02T00:00:00Z"
+assessment_end: "2026-01-03T00:00:00Z"
 aggregation_levels:
   - grid_region
   - substation
@@ -11,7 +11,7 @@ aggregation_levels:
 period_frequency: full
 include_planned_outages: true
 include_unplanned_outages: true
-customer_population_method: observed_smart_meters
+customer_population_method: customer_population_register
 minimum_population: 1
 minimum_outage_duration_minutes: 0
 maximum_outage_duration_minutes: 1440
@@ -34,7 +34,7 @@ reliability_band_thresholds:
   watch_max: 70
   stable_max: 85
 minimum_data_completeness: 0.5
-schema_version: "7.0.0"
+schema_version: "8.0.0"
 run_id_strategy: timestamp
 max_reason_codes: 5
 analytical_blocker_policy: fail

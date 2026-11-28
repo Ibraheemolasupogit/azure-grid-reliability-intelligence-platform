@@ -1,0 +1,15 @@
+dataset: assets
+contract_version: "1.0.0"
+value_type: reference
+description: Fictional network and embedded generation assets attached to topology nodes.
+primary_key: [asset_id]
+fields:
+  - {name: asset_id, type: string, required: true}
+  - {name: node_id, type: string, required: true}
+  - {name: asset_type, type: string, required: true, allowed: [transformer, feeder_circuit, solar_fleet, wind_fleet]}
+  - {name: rating_value, type: number, unit: see_rating_unit, required: true, minimum: 0.001}
+  - {name: rating_unit, type: string, required: true, allowed: [MVA, MW]}
+  - {name: commissioned_date, type: date, unit: date, required: true}
+  - {name: data_origin, type: string, required: true, allowed: [SYNTHETIC]}
+  - {name: source_id, type: string, required: true}
+  - {name: schema_version, type: string, required: true, allowed: ["1.0.0"]}

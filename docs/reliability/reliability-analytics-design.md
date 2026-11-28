@@ -1,13 +1,13 @@
 # Reliability Analytics Design
 
-Milestone 7 calculates historical distribution-reliability analytics from validated interim data only. It reads `data/interim/outage_history.jsonl`, `asset_inventory.jsonl`, and supporting smart-meter evidence. It does not read raw data, outage-prediction outputs, dashboards, live systems, or Azure resources.
+Milestone 7 calculates historical distribution-reliability analytics from validated interim data only. It reads `data/interim/outage_history.jsonl`, `asset_inventory.jsonl`, `customer_populations.jsonl`, and smart-meter events used only to cross-check populations. It does not read raw data, outage-prediction outputs, dashboards, live systems, or Azure resources.
 
 The implemented workflow is:
 
 1. load validated interim data;
-2. derive observed-meter population denominators;
+2. derive denominators from the registered customer population;
 3. classify planned and unplanned outages;
-4. aggregate outages by period and entity;
+4. aggregate by period and entity: incidence where an outage starts, downtime by overlap;
 5. calculate SAIFI, SAIDI, CAIDI, ASAI, ASUI, and operational event measures;
 6. create trends and internal synthetic peer benchmarks;
 7. calculate composite reliability scores;

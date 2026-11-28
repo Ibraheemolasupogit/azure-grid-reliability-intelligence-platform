@@ -30,7 +30,7 @@ VAR GrainRows = CALCULATETABLE('fact_reliability_kpi', KEEPFILTERS('fact_reliabi
 VAR Comparable = COUNTROWS(SUMMARIZE(GrainRows, 'fact_reliability_kpi'[run_key], 'fact_reliability_kpi'[period_start])) = 1
 VAR Withheld = COUNTROWS(FILTER(GrainRows, 'fact_reliability_kpi'[kpi_validity] = "WITHHELD")) > 0
 RETURN IF(Comparable && NOT Withheld, DIVIDE(SUMX(GrainRows, 'fact_reliability_kpi'[customer_interruption_minutes]), SUMX(GrainRows, 'fact_reliability_kpi'[customer_interruptions])))
--- Blocked: entity ASAI is not consistent with SAIDI, so no aggregate is published.
+-- No aggregate ASAI measure yet: it is owned by the reporting milestone (E13).
 System ASAI = BLANK()
 Active Warning Alerts = CALCULATE(COUNTROWS('fact_monitoring_alert'), 'fact_monitoring_alert'[severity] = "WARNING", 'fact_monitoring_alert'[suppressed] = "False")
 Active Critical Alerts = CALCULATE(COUNTROWS('fact_monitoring_alert'), 'fact_monitoring_alert'[severity] = "CRITICAL", 'fact_monitoring_alert'[suppressed] = "False")

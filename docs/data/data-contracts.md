@@ -1,6 +1,8 @@
 # Data Contracts
 
-Milestone 2 adds YAML data contracts under `configs/data_contracts/`.
+Milestone 2 adds YAML data contracts under `configs/data_contracts/`. These cover the legacy
+hourly pipeline. The versioned 30-minute contracts added in E02 are described in
+[energy data contracts](energy-data-contracts.md).
 
 Each contract defines:
 

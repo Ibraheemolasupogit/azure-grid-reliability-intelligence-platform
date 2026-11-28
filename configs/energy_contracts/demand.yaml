@@ -1,0 +1,22 @@
+dataset: demand
+contract_version: "1.0.0"
+value_type: actual
+description: Half-hourly average gross consumption served before netting embedded generation. Consumption is positive.
+primary_key: [geography_id, interval_start_utc]
+allowed_origins_by_geography_level:
+  national: [OBSERVED, PUBLISHER_ESTIMATE, SYNTHETIC]
+  region: [ALLOCATED, SYNTHETIC]
+  substation: [ALLOCATED, SYNTHETIC]
+  feeder: [ALLOCATED, SYNTHETIC]
+fields:
+  - {name: geography_level, type: string, required: true, allowed: [national, region, substation, feeder]}
+  - {name: geography_id, type: string, required: true}
+  - {name: interval_start_utc, type: timestamp, unit: utc, required: true}
+  - {name: interval_end_utc, type: timestamp, unit: utc, required: true}
+  - {name: settlement_date, type: date, unit: uk_local_date, required: true}
+  - {name: settlement_period, type: integer, unit: half_hour_index, required: true, minimum: 1, maximum: 50}
+  - {name: demand_mw, type: number, unit: MW, required: true, minimum: 0, maximum: 100000}
+  - {name: available_at_utc, type: timestamp, unit: utc, required: true}
+  - {name: data_origin, type: string, required: true, allowed: [OBSERVED, PUBLISHER_ESTIMATE, PUBLISHER_FORECAST, REANALYSIS, ALLOCATED, SYNTHETIC, SIMULATED_OUTCOME]}
+  - {name: source_id, type: string, required: true}
+  - {name: schema_version, type: string, required: true, allowed: ["1.0.0"]}

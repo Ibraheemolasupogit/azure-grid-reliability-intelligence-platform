@@ -1,0 +1,18 @@
+dataset: weather_forecasts
+contract_version: "1.0.0"
+value_type: forecast
+description: Regional weather as forecast at an issue time. Use only rows with available_at_utc at or before the decision time.
+primary_key: [region_id, issued_at_utc, valid_start_utc]
+fields:
+  - {name: region_id, type: string, required: true}
+  - {name: issued_at_utc, type: timestamp, unit: utc, required: true}
+  - {name: available_at_utc, type: timestamp, unit: utc, required: true}
+  - {name: valid_start_utc, type: timestamp, unit: utc, required: true}
+  - {name: lead_minutes, type: integer, unit: minutes, required: true, minimum: 0}
+  - {name: temperature_c, type: number, unit: degC, required: true, minimum: -30, maximum: 45}
+  - {name: wind_speed_mps, type: number, unit: m_per_s_at_10m, required: true, minimum: 0, maximum: 60}
+  - {name: solar_irradiance_wm2, type: number, unit: W_per_m2_horizontal, required: true, minimum: 0, maximum: 1200}
+  - {name: vintage_basis, type: string, required: true, allowed: [SYNTHETIC_VINTAGE, ARCHIVED_ISSUE, FIXED_LEAD_OFFSET, PERFECT_FORESIGHT_ASSUMPTION]}
+  - {name: data_origin, type: string, required: true, allowed: [PUBLISHER_FORECAST, REANALYSIS, SYNTHETIC]}
+  - {name: source_id, type: string, required: true}
+  - {name: schema_version, type: string, required: true, allowed: ["1.0.0"]}

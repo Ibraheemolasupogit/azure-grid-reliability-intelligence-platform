@@ -18,7 +18,7 @@ def reliability_score(
     config: ReliabilityConfig,
     outages: list[ClassifiedOutage],
 ) -> tuple[float | None, dict[str, float], dict[str, float], ReliabilityBand, tuple[str, ...]]:
-    if population.estimated_customer_population < config.minimum_population:
+    if population.customer_population < config.minimum_population:
         return None, {}, {}, ReliabilityBand.INSUFFICIENT_DATA, ("INSUFFICIENT_POPULATION_DATA",)
     components = {
         "interruption_frequency": _inverse(kpis.get("saifi"), 5.0),
@@ -70,7 +70,7 @@ def _reasons(
     reasons: list[tuple[int, str]] = []
     if population.population_completeness_ratio < config.minimum_data_completeness:
         reasons.append((100, "LOW_DATA_COMPLETENESS"))
-    if population.estimated_customer_population < config.minimum_population:
+    if population.customer_population < config.minimum_population:
         reasons.append((99, "INSUFFICIENT_POPULATION_DATA"))
     if float(kpis.get("saifi") or 0) >= 1:
         reasons.append((90, "HIGH_INTERRUPTION_FREQUENCY"))
@@ -86,15 +86,16 @@ def _reasons(
         reasons.append((80, "SEVERE_WEATHER_OUTAGE_EXPOSURE"))
     if int(kpis.get("equipment_failure_outage_count") or 0) > 0:
         reasons.append((78, "EQUIPMENT_FAILURE_OUTAGE_CONCENTRATION"))
-    if int(kpis.get("customer_interruptions") or 0) > population.estimated_customer_population:
+    if int(kpis.get("customer_interruptions") or 0) > population.customer_population:
         reasons.append((76, "HIGH_CUSTOMER_INTERRUPTION_VOLUME"))
     if any(outage.duration_class == "PROLONGED" for outage in outages):
         reasons.append((74, "PROLONGED_OUTAGE_EVENT"))
     if int(kpis.get("planned_outage_count") or 0) > 0:
         reasons.append((72, "PLANNED_OUTAGE_CONCENTRATION"))
-    if int(kpis.get("outage_count") or 0) == 0:
+    # ``outages`` includes any carried in, which still count as evidence of downtime.
+    if not outages:
         reasons.append((10, "INSUFFICIENT_OUTAGE_HISTORY"))
-    if int(kpis.get("unplanned_outage_count") or 0) == 0:
+    if not any(outage.outage_type == "unplanned" for outage in outages):
         reasons.append((8, "NO_UNPLANNED_OUTAGES"))
     if kpis.get("asai") is not None and float(kpis["asai"]) >= 0.999:
         reasons.append((6, "STRONG_SERVICE_AVAILABILITY"))

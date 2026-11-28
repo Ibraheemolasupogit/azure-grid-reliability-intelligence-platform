@@ -75,7 +75,7 @@ def validate_relationships(
             if dataset_name == "smart_meter_events":
                 _check_meter(record, index, results[dataset_name], refs)
                 _check_feeder_substation_region(record, index, results[dataset_name], refs)
-            elif dataset_name == "substation_events":
+            elif dataset_name in {"substation_events", "customer_populations"}:
                 _check_feeder_substation_region(record, index, results[dataset_name], refs)
             elif dataset_name == "weather_data":
                 _check_region(record, index, results[dataset_name], refs)
@@ -88,7 +88,7 @@ def validate_relationships(
 
 
 def _record_key(record: dict[str, Any]) -> str | None:
-    for key in ("event_id", "asset_id", "maintenance_id", "outage_id"):
+    for key in ("event_id", "asset_id", "maintenance_id", "outage_id", "population_id"):
         value = record.get(key)
         if value:
             return str(value)

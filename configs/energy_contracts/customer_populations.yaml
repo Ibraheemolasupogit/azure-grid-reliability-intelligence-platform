@@ -1,0 +1,15 @@
+dataset: customer_populations
+contract_version: "1.0.0"
+value_type: reference
+description: Connected customers per feeder and segment. A synthetic register; not meters observed in telemetry.
+primary_key: [population_id]
+fields:
+  - {name: population_id, type: string, required: true}
+  - {name: feeder_id, type: string, required: true}
+  - {name: segment, type: string, required: true, allowed: [residential, commercial, industrial, public-service]}
+  - {name: customer_count, type: integer, unit: customers, required: true, minimum: 1, maximum: 100000}
+  - {name: effective_from_utc, type: timestamp, unit: utc, required: true}
+  - {name: effective_to_utc, type: timestamp, unit: utc, required: false}
+  - {name: data_origin, type: string, required: true, allowed: [SYNTHETIC]}
+  - {name: source_id, type: string, required: true}
+  - {name: schema_version, type: string, required: true, allowed: ["1.0.0"]}

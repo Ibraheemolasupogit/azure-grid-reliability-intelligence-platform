@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from grid_reliability.reliability.config import ReliabilityConfig
-from grid_reliability.reliability.kpis import reliability_kpis
+from grid_reliability.reliability.kpis import in_period, reliability_kpis
 from grid_reliability.reliability.models import (
     AggregationLevel,
     ClassifiedOutage,
@@ -13,8 +13,13 @@ from grid_reliability.reliability.models import (
     ReliabilityBand,
     ReliabilityResult,
 )
-from grid_reliability.reliability.plausibility import IMPLAUSIBLE_REASON
+from grid_reliability.reliability.plausibility import (
+    IMPLAUSIBLE_REASON,
+    INCOMPLETE_POPULATION_REASON,
+)
 from grid_reliability.reliability.scoring import reliability_score
+
+ASAI_UNDEFINED_REASON = "ASAI_UNDEFINED_WINDOW_EXCEEDED"
 
 
 def calculate_results(
@@ -28,16 +33,18 @@ def calculate_results(
     periods = assessment_periods(config)
     results: list[ReliabilityResult] = []
     for period_start, period_end in periods:
-        period_minutes = (period_end - period_start).total_seconds() / 60
         period_outages = [
-            outage for outage in outages if period_start <= outage.outage_start < period_end
+            outage
+            for outage in outages
+            if in_period(outage.outage_start, outage.restoration_time, period_start, period_end)
         ]
         for population in populations:
             entity_outages = [outage for outage in period_outages if _matches(population, outage)]
             kpis = reliability_kpis(
                 entity_outages,
-                population.estimated_customer_population,
-                period_minutes,
+                population.customer_population,
+                period_start,
+                period_end,
                 config,
             )
             score, components, contributions, band, reasons = reliability_score(
@@ -46,13 +53,21 @@ def calculate_results(
                 config,
                 entity_outages,
             )
+            withheld = []
             if any(outage.outage_id in implausible_outages for outage in entity_outages):
+                withheld.append(IMPLAUSIBLE_REASON)
+            if population.population_completeness_ratio < 1:
+                withheld.append(INCOMPLETE_POPULATION_REASON)
+            if withheld:
                 # Fail closed: keep the raw counts, publish no derived KPI or score.
                 for name in ("saifi", "saidi_minutes", "caidi_minutes", "asai", "asui"):
                     kpis[name] = None
+            elif kpis["asai"] is None and population.customer_population > 0:
+                withheld.append(ASAI_UNDEFINED_REASON)
+            if withheld:
                 score, components, contributions = None, {}, {}
                 band = ReliabilityBand.INSUFFICIENT_DATA
-                reasons = (IMPLAUSIBLE_REASON,)
+                reasons = tuple(withheld)
             results.append(
                 ReliabilityResult(
                     run_id=run_id,
@@ -62,13 +77,16 @@ def calculate_results(
                     period_end=period_end,
                     period_frequency=config.period_frequency.value,
                     entity=population.entity,
-                    population_denominator=population.estimated_customer_population,
+                    population_denominator=population.customer_population,
                     population_method=population.population_method,
                     outage_count=int(kpis["outage_count"] or 0),
                     planned_outage_count=int(kpis["planned_outage_count"] or 0),
                     unplanned_outage_count=int(kpis["unplanned_outage_count"] or 0),
                     severe_weather_outage_count=int(kpis["severe_weather_outage_count"] or 0),
                     equipment_failure_outage_count=int(kpis["equipment_failure_outage_count"] or 0),
+                    carried_in_outage_count=int(kpis["carried_in_outage_count"] or 0),
+                    carried_out_outage_count=int(kpis["carried_out_outage_count"] or 0),
+                    carried_in_customer_minutes=float(kpis["carried_in_customer_minutes"] or 0),
                     customer_interruptions=int(kpis["customer_interruptions"] or 0),
                     customer_interruption_minutes=float(kpis["customer_interruption_minutes"] or 0),
                     total_outage_duration_minutes=float(kpis["total_outage_duration_minutes"] or 0),

@@ -1,8 +1,28 @@
 # Enterprise Expansion Roadmap
 
 Proposed expansion into an Enterprise Energy, Grid and Power Systems Intelligence Platform.
-E00 is complete. E01 is implemented and awaiting owner review
-([record](enterprise/e01-trustworthy-local-baseline.md)). Later milestones remain proposals.
+E00 and E01 are complete ([E01 record](enterprise/e01-trustworthy-local-baseline.md),
+commit `4ef8c10`). E02 is implemented and awaiting owner review
+([record](enterprise/e02-energy-data-foundations.md)). Later milestones remain proposals.
+
+## Owner decisions (recorded at E02 approval)
+
+- Great Britain; 30-minute primary interval; region → substation → feeder.
+- Public historical demand and weather with a fictional simulated distribution network.
+- Primary forecasting horizon week-ahead, with day-ahead evaluation.
+- Azure primary, GCP targeted secondary, AWS optional; repository name retained.
+- Future partial reporting is approved in principle: unavailable components excluded and
+  clearly identified. Full-platform reporting remains strict. Not yet implemented.
+
+At E02 acceptance:
+
+- NESO historical demand and forecast archives are approved **in principle**; exact licence
+  confirmation and separate download authorisation are still required.
+- MIDAS registration, Open-Meteo and ERA5 are deferred.
+- The 30-minute interval applies only to the new energy layer; the legacy hourly pipeline
+  is preserved.
+- The standard-library implementation is retained.
+- **2025 is reserved as the untouched forecasting test year.**
 
 ## Owner decisions (recorded at E01 approval)
 
@@ -79,7 +99,7 @@ Its probabilistic assessment cannot exit before E04.
 
 ### E01: Trust baseline
 
-**Status: implemented, awaiting owner review.** The approved scope differs from the text
+**Status: complete.** The approved scope differs from the text
 below, which is the E00 proposal; see the [E01 record](enterprise/e01-trustworthy-local-baseline.md).
 
 **Objective:** make the existing local workflow hermetic, gated, runnable and honest, without
@@ -133,6 +153,13 @@ milestone and record why.
 
 ### E02: Energy data foundation and contracts
 
+**Status: implemented, awaiting owner review** ([record](enterprise/e02-energy-data-foundations.md)).
+Delivered with synthetic data only. Public data retrieval was **not** performed and needs
+approval, so the "multi-year demand and weather" and forecast-vintage items are met by a
+synthetic benchmark and labelled substitutes. Real-data ingestion and its sufficiency
+report remain outstanding. Run lineage for energy datasets is designed, not implemented.
+The text below is the original proposal.
+
 - **Depends:** E01. **Decided:** hybrid public and simulated data. **Owner decisions still
   needed:** dependency set, source licences.
 - **Also carries:** daylight-saving handling (D-19).
@@ -146,7 +173,10 @@ milestone and record why.
 
 ### E03: Week-ahead demand and renewable forecasting
 
-- **Depends:** E02.
+- **Depends:** E02. Starts on the synthetic benchmark; 30-minute week-ahead with day-ahead
+  evaluation. Development uses 2023–2024 only; 2025 is the reserved test year. Real-data evaluation needs source approval and new ingestion code. NESO
+  historical actuals include later revisions, and its demand forecast archives cover
+  cardinal points only.
 - **Mandatory:** issue-time-defined 7-day forecasts; weekly seasonal-naive and persistence
   baselines; leakage-safe features; multi-origin, multi-season backtest; untouched holdout;
   solar, wind and net-demand forecasts; reloadable model artefacts and basic experiment
@@ -275,15 +305,15 @@ milestone and record why.
 | 9. Operational dashboards | E13 |
 | 10. Azure and targeted GCP | E14, E15 |
 
-## 6. Decisions needed from the owner before E02
+## 6. Decisions needed from the owner before real data and E03
 
-1. Permission to add numerical, power-flow and optimisation dependencies.
-2. Public data sources and their licences.
-3. Geography, settlement resolution (30 or 60 minutes) and target network level.
-4. Whether default-profile reporting may exclude outage prediction while it stays blocked
-   until E16.
+1. NESO: exact licence confirmation, then separate download authorisation
+   ([conditions](../data/public-source-assessment.md#3-owner-decisions-e02-acceptance-2026-11-28)).
+2. Any E03 numerical or modelling dependency, by separate proposal. The current decision is
+   to retain the standard library.
+3. When, if ever, to revisit the deferred weather sources.
 
 ## 7. Recommended next bounded milestone
 
-**E02: Energy data foundation and contracts**, after E01 review and a first successful run
-of the new CI workflow. E02 has **not** been started.
+**E03: week-ahead demand and renewable forecasting on the synthetic benchmark**, after E02
+review and green workflows. E03 has **not** been started.

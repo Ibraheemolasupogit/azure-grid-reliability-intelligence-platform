@@ -1195,7 +1195,7 @@ def _schema_version(component: str) -> str:
         "forecasting": "4.0.0",
         "asset_health": "5.0.0",
         "outage_prediction": "6.0.0",
-        "reliability": "7.0.0",
+        "reliability": "8.0.0",
         "monitoring": "8.0.0",
         "genai": "9.0.0",
     }.get(component, "")

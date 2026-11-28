@@ -1,0 +1,18 @@
+dataset: weather_actuals
+contract_version: "1.0.0"
+value_type: actual
+description: Half-hourly regional weather that occurred. Not available to a forecaster before available_at_utc.
+primary_key: [region_id, interval_start_utc]
+fields:
+  - {name: region_id, type: string, required: true}
+  - {name: interval_start_utc, type: timestamp, unit: utc, required: true}
+  - {name: interval_end_utc, type: timestamp, unit: utc, required: true}
+  - {name: settlement_date, type: date, unit: uk_local_date, required: true}
+  - {name: settlement_period, type: integer, unit: half_hour_index, required: true, minimum: 1, maximum: 50}
+  - {name: temperature_c, type: number, unit: degC, required: true, minimum: -30, maximum: 45}
+  - {name: wind_speed_mps, type: number, unit: m_per_s_at_10m, required: true, minimum: 0, maximum: 60}
+  - {name: solar_irradiance_wm2, type: number, unit: W_per_m2_horizontal, required: true, minimum: 0, maximum: 1200}
+  - {name: available_at_utc, type: timestamp, unit: utc, required: true}
+  - {name: data_origin, type: string, required: true, allowed: [OBSERVED, REANALYSIS, SYNTHETIC]}
+  - {name: source_id, type: string, required: true}
+  - {name: schema_version, type: string, required: true, allowed: ["1.0.0"]}

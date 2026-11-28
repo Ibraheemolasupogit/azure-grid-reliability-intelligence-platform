@@ -1,0 +1,14 @@
+dataset: scenario_calendar
+contract_version: "1.0.0"
+value_type: reference
+description: Injected stress scenarios. Evaluation ground truth only; never a forecasting feature.
+primary_key: [scenario_id]
+feature_eligible: false
+fields:
+  - {name: scenario_id, type: string, required: true}
+  - {name: scenario_type, type: string, required: true, allowed: [cold_snap, heatwave, storm, wind_drought, clear_spring]}
+  - {name: start_utc, type: timestamp, unit: utc, required: true}
+  - {name: end_utc, type: timestamp, unit: utc, required: true}
+  - {name: data_origin, type: string, required: true, allowed: [SYNTHETIC]}
+  - {name: source_id, type: string, required: true}
+  - {name: schema_version, type: string, required: true, allowed: ["1.0.0"]}

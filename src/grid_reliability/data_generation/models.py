@@ -56,6 +56,7 @@ class DatasetBundle:
     asset_inventory: list[Record]
     maintenance_logs: list[Record]
     outage_history: list[Record]
+    customer_populations: list[Record]
 
 
 @dataclass(frozen=True)

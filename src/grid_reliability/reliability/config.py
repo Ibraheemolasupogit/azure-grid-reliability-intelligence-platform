@@ -14,7 +14,7 @@ from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.reliability.models import AggregationLevel, PeriodFrequency
 
-SUPPORTED_POPULATION_METHODS = {"observed_smart_meters"}
+SUPPORTED_POPULATION_METHODS = {"customer_population_register"}
 SUPPORTED_BENCHMARK_METHODS = {"peer_median"}
 
 
@@ -96,7 +96,7 @@ def load_reliability_config(
         include_planned_outages=_bool(raw, "include_planned_outages", True),
         include_unplanned_outages=_bool(raw, "include_unplanned_outages", True),
         customer_population_method=_choice(
-            _string(raw, "customer_population_method", "observed_smart_meters"),
+            _string(raw, "customer_population_method", "customer_population_register"),
             SUPPORTED_POPULATION_METHODS,
             "customer_population_method",
         ),
@@ -128,7 +128,7 @@ def load_reliability_config(
         ),
         reliability_band_thresholds=_bands(raw),
         minimum_data_completeness=_rate(raw, "minimum_data_completeness", 0.5),
-        schema_version=_string(raw, "schema_version", "7.0.0"),
+        schema_version=_string(raw, "schema_version", "8.0.0"),
         run_id_strategy=_choice(
             _string(raw, "run_id_strategy", "timestamp"),
             {"timestamp", "deterministic"},
@@ -160,6 +160,8 @@ def _timestamp(value: Any, field_name: str) -> datetime:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
         raise ConfigurationError(f"{field_name} must be an ISO-8601 timestamp.") from exc
+    if parsed.tzinfo is None:
+        raise ConfigurationError(f"{field_name} must include a timezone offset.")
     return parsed.astimezone(UTC)
 
 

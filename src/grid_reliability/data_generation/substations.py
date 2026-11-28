@@ -10,6 +10,7 @@ from grid_reliability.data_generation.identifiers import stable_id
 from grid_reliability.data_generation.models import Network, Record
 from grid_reliability.data_generation.time import iso_timestamp, iter_timestamps
 from grid_reliability.data_generation.weather import temperature_for
+from grid_reliability.energy.timebase import shift
 
 
 def generate_substation_events(
@@ -47,7 +48,7 @@ def generate_substation_events(
                     "event_id": stable_id("SSE", feeder.feeder_id, iso_timestamp(timestamp)),
                     "event_timestamp": iso_timestamp(timestamp),
                     "ingested_at": iso_timestamp(
-                        timestamp + timedelta(minutes=rng.choice((0, 5, 10)))
+                        shift(timestamp, timedelta(minutes=rng.choice((0, 5, 10))))
                     ),
                     "substation_id": substation.substation_id,
                     "feeder_id": feeder.feeder_id,

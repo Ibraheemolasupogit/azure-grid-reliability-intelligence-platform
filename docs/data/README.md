@@ -2,6 +2,8 @@
 
 This folder documents synthetic source data, governed ingestion, validation, and validated interim data.
 
+- [Energy data contracts, time and provenance](energy-data-contracts.md) (E02)
+- [Public data source and licence assessment](public-source-assessment.md) (E02)
 - [Synthetic data design](synthetic-data-design.md)
 - [Dataset catalogue](dataset-catalogue.md)
 - [Data contracts](data-contracts.md)

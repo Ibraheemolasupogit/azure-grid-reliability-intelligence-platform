@@ -29,6 +29,12 @@ Regions use fictional identifiers: `GRID-NORTH`, `GRID-SOUTH`, `GRID-EAST`, `GRI
 - Transformer and oil temperatures respond to load and weather.
 - Maintenance activity varies by asset type and synthetic status.
 - Outages reference valid fictional feeders and assets but do not calculate SAIDI, SAIFI, CAIDI, or other reliability aggregates.
+- Each feeder has a registered customer population, sized from its capacity. Customers interrupted never exceed it, including across simultaneous outages (E02). An outage that would find nobody left on supply is dropped.
+- Time steps are taken in UTC, so clock changes neither repeat nor skip intervals (E02). Wall-clock configuration times that are ambiguous or nonexistent are refused.
+
+This is the legacy hourly generator. Its meter, feeder-load and weather series are still not
+physically consistent with each other. The coherent 30-minute data is described in
+[energy data contracts](energy-data-contracts.md).
 
 ## Reproducibility
 

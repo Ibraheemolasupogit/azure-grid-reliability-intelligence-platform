@@ -10,6 +10,7 @@ from grid_reliability.data_generation.identifiers import stable_id
 from grid_reliability.data_generation.models import Network, Record
 from grid_reliability.data_generation.time import iso_timestamp, iter_timestamps
 from grid_reliability.data_generation.weather import temperature_for
+from grid_reliability.energy.timebase import shift
 
 SEGMENT_BASE_KW = {
     "residential": 1.4,
@@ -65,7 +66,9 @@ def generate_smart_meter_events(
                 {
                     "event_id": stable_id("SME", meter.meter_id, iso_timestamp(timestamp)),
                     "event_timestamp": iso_timestamp(timestamp),
-                    "ingested_at": iso_timestamp(timestamp + timedelta(minutes=delayed_minutes)),
+                    "ingested_at": iso_timestamp(
+                        shift(timestamp, timedelta(minutes=delayed_minutes))
+                    ),
                     "meter_id": meter.meter_id,
                     "feeder_id": meter.feeder_id,
                     "substation_id": meter.substation_id,

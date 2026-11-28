@@ -9,6 +9,7 @@ from grid_reliability.data_generation.config import SyntheticDataConfig
 from grid_reliability.data_generation.identifiers import stable_id
 from grid_reliability.data_generation.models import Record
 from grid_reliability.data_generation.time import iso_timestamp
+from grid_reliability.energy.timebase import elapsed, shift
 
 TYPES = ("preventive", "corrective", "inspection", "emergency", "condition-based")
 STATUSES = ("completed", "scheduled", "deferred", "cancelled", "in-progress")
@@ -35,19 +36,21 @@ def generate_maintenance_logs(
     for index, asset in enumerate(selected_assets):
         if rng.random() > _selection_probability(asset, config):
             continue
-        total_minutes = int((config.end_timestamp - config.start_timestamp).total_seconds() // 60)
-        scheduled_start = config.start_timestamp + timedelta(
-            minutes=rng.randint(0, max(1, total_minutes))
+        total_minutes = int(
+            elapsed(config.start_timestamp, config.end_timestamp).total_seconds() // 60
+        )
+        scheduled_start = shift(
+            config.start_timestamp, timedelta(minutes=rng.randint(0, max(1, total_minutes)))
         )
         status = rng.choice(STATUSES)
         duration = rng.choice((30, 60, 90, 120, 240, 360))
         actual_start = (
             None
             if status in {"scheduled", "cancelled"}
-            else scheduled_start + timedelta(minutes=rng.choice((-15, 0, 30, 90)))
+            else shift(scheduled_start, timedelta(minutes=rng.choice((-15, 0, 30, 90))))
         )
         completed_at = (
-            actual_start + timedelta(minutes=duration)
+            shift(actual_start, timedelta(minutes=duration))
             if status == "completed" and actual_start
             else None
         )

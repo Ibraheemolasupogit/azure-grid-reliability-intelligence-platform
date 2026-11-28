@@ -1,0 +1,92 @@
+# Source register. "Verified" means read on the publisher's documentation page on
+# assessed_on. No dataset file or data API has been accessed, and no terms accepted.
+# See docs/data/public-source-assessment.md.
+# Owner decisions at E02 acceptance (2026-11-28): NESO demand and forecast archives are
+# approved in principle only; MIDAS, Open-Meteo and ERA5 are deferred. Only the status
+# APPROVED permits a retrieval record, and no source has it.
+register_version: "1.0.0"
+assessed_on: "2026-11-28"
+sources:
+  - source_id: synthetic-energy-generator
+    name: Repository synthetic energy generator
+    publisher: this repository
+    documentation_url: docs/data/energy-data-contracts.md
+    licence_name: MIT
+    licence_url: LICENSE
+    attribution: Fictional synthetic data.
+    approval_status: INTERNAL
+    data_accessed: false
+
+  - source_id: neso-historic-demand
+    name: NESO Historic Demand Data
+    publisher: National Energy System Operator
+    documentation_url: https://www.neso.energy/data-portal/historic-demand-data
+    licence_name: National Energy SO Open Data Licence v1.0
+    licence_url: https://www.neso.energy/data-portal/neso-open-licence
+    attribution: Supported by National Energy SO Open Data
+    approval_status: APPROVED_IN_PRINCIPLE
+    approval_conditions: Exact licence confirmation and separate download authorisation.
+    data_accessed: false
+
+  - source_id: neso-day-ahead-demand-forecast
+    name: NESO Day Ahead Demand Forecast (historic)
+    publisher: National Energy System Operator
+    documentation_url: https://www.neso.energy/data-portal/1-day-ahead-demand-forecast
+    licence_name: NESO Open Data Licence (as labelled on the dataset page)
+    licence_url: https://www.neso.energy/data-portal/neso-open-licence
+    attribution: Supported by National Energy SO Open Data
+    approval_status: APPROVED_IN_PRINCIPLE
+    approval_conditions: Exact licence confirmation and separate download authorisation.
+    data_accessed: false
+
+  - source_id: neso-2-14-day-demand-forecast
+    name: NESO 2-14 Days Ahead Demand Forecast (historic)
+    publisher: National Energy System Operator
+    documentation_url: https://www.neso.energy/data-portal/2-14-days-ahead-national-demand-forecast
+    licence_name: NESO Open Data Licence (as labelled on the dataset page)
+    licence_url: https://www.neso.energy/data-portal/neso-open-licence
+    attribution: Supported by National Energy SO Open Data
+    approval_status: APPROVED_IN_PRINCIPLE
+    approval_conditions: Exact licence confirmation and separate download authorisation.
+    data_accessed: false
+
+  - source_id: neso-embedded-forecast-archive
+    name: NESO Embedded Wind and Solar Forecasts (archive)
+    publisher: National Energy System Operator
+    documentation_url: https://www.neso.energy/data-portal/embedded-wind-and-solar-forecasts
+    licence_name: NESO Open Data Licence (as labelled on the dataset page)
+    licence_url: https://www.neso.energy/data-portal/neso-open-licence
+    attribution: Supported by National Energy SO Open Data
+    approval_status: APPROVED_IN_PRINCIPLE
+    approval_conditions: Exact licence confirmation and separate download authorisation.
+    data_accessed: false
+
+  - source_id: midas-open-hourly-weather
+    name: MIDAS Open UK hourly weather observations, v202607
+    publisher: Met Office via CEDA
+    documentation_url: https://catalogue.ceda.ac.uk/uuid/d04207b551674c07801b7d4e6d883e50/
+    licence_name: Open Government Licence v3.0
+    licence_url: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+    attribution: Contains Met Office data under the Open Government Licence v3.0.
+    approval_status: DEFERRED
+    data_accessed: false
+
+  - source_id: era5-single-levels
+    name: ERA5 hourly data on single levels (reanalysis, not observation)
+    publisher: Copernicus Climate Change Service
+    documentation_url: https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels
+    licence_name: CC-BY licence
+    licence_url: https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels
+    attribution: Wording to be taken from the dataset licence before any use.
+    approval_status: DEFERRED
+    data_accessed: false
+
+  - source_id: open-meteo-forecast-archive
+    name: Open-Meteo Previous Runs and Single Runs APIs
+    publisher: Open-Meteo
+    documentation_url: https://open-meteo.com/en/docs/previous-runs-api
+    licence_name: CC BY 4.0 data; free API for non-commercial use only; UK Met Office models CC BY-SA 4.0
+    licence_url: https://open-meteo.com/en/terms
+    attribution: Weather data by Open-Meteo.com
+    approval_status: DEFERRED
+    data_accessed: false

@@ -2,7 +2,38 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - E01 trustworthy local baseline
+## [Unreleased] - E02 energy data foundations
+
+### Added
+
+- Versioned 30-minute energy contracts, settlement-period handling, as-of and join
+  safeguards, source register, dataset manifests, allocation labelling and validation.
+- Seeded synthetic energy data with separate CI fixture and analytical benchmark.
+- Legacy `customer_populations` dataset and contract.
+- Public data source and licence assessment (no data retrieved).
+
+### Changed
+
+- **Breaking:** reliability denominators come from the customer register;
+  `observed_smart_meters` is rejected; reliability schema `8.0.0`.
+- **Breaking:** one ASAI definition, `1 - SAIDI / period`.
+- **Breaking:** reliability downtime is divided by actual period overlap, including
+  carried-in downtime; incidence counts where an interruption starts. New carried-in and
+  carried-out columns.
+- **Breaking:** verification commands run in disposable copies by default;
+  `inspect-integrity-*` reads an existing run.
+- **Breaking:** timestamps without an offset are rejected by ingestion and reliability.
+- The default profile now stops only at the outage-evaluation blocker.
+
+### Fixed
+
+- Interruptions can no longer exceed the feeder population, singly or simultaneously.
+- Clock changes no longer duplicate or skip generated intervals.
+- Carried-in outages are no longer dropped, and multi-period system totals no longer count
+  populations once per period.
+- Bicep validation no longer writes or deletes `infra/bicep/main.json`.
+
+## E01 trustworthy local baseline
 
 ### Changed (breaking)
 

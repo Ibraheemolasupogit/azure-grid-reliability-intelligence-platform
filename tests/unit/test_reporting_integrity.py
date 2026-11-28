@@ -235,4 +235,5 @@ def test_pipeline_builds_unique_reconciled_reporting(tmp_path: Path, volume: str
     states = {r["component_name"]: r for r in read_csv(output / "dim_component_run.csv")}
     assert "SKILL_NOT_DEMONSTRATED" in states["forecasting"]["limitations"]
     assert "OUTAGE_EVALUATION_NOT_EVALUABLE" in states["outage_prediction"]["limitations"]
-    assert "RELIABILITY_KPIS_WITHHELD" in states["reliability"]["limitations"]
+    assert "POPULATION_IS_SYNTHETIC_REGISTER" in states["reliability"]["limitations"]
+    assert "RELIABILITY_KPIS_WITHHELD" not in states["reliability"]["limitations"]

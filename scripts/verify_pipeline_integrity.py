@@ -1,7 +1,9 @@
 """Behavioural checks on a completed local pipeline run.
 
-Read-only against the working tree. Probes that need to break something run in a
-disposable copy of the current runtime state.
+By default the profile is built and checked in a disposable copy of the checked-in
+inputs, so the repository this is run from is never written to. ``--current-tree``
+instead inspects the run already present here, reading only; probes that need to break
+something still run in a further disposable copy.
 """
 
 from __future__ import annotations
@@ -15,9 +17,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from verification_workspace import ROOT, SKIPPED, environment
+from verification_workspace import ROOT, SKIPPED, create_copy, environment
 
 from grid_reliability.common.lineage import (
+    EXIT_ANALYTICAL_BLOCK,
     EXIT_UPSTREAM_BLOCKED,
     PIPELINE_STAGES,
     UpstreamError,
@@ -44,11 +47,31 @@ UNKNOWN_ENTITY_PROBES = (
 )
 
 
+STAGES = (
+    ("data_generation", "synthetic_data"),
+    ("ingestion", "ingestion"),
+    ("forecasting", "forecasting"),
+    ("asset_health", "asset_health"),
+    ("outage_prediction", "outage_prediction"),
+    ("reliability", "reliability"),
+    ("monitoring", "monitoring"),
+    ("genai", "genai_assistant"),
+    ("reporting", "reporting"),
+)
+# Expected exit codes other than success.
+EXPECTED_EXIT = {
+    "local": {
+        "outage_prediction": EXIT_ANALYTICAL_BLOCK,
+        "genai": EXIT_UPSTREAM_BLOCKED,
+        "reporting": EXIT_UPSTREAM_BLOCKED,
+    },
+    "ci": {},
+}
+
 # Default-profile stages that must stay blocked until their redesign milestones.
 EXPECTED_BLOCKED = {
     "local": {
         "outage_prediction": "BLOCKED_ANALYTICAL_OUTAGE_NOT_EVALUABLE",
-        "reliability": "BLOCKED_ANALYTICAL_RELIABILITY_IMPLAUSIBLE_CUSTOMER_COUNTS",
         "genai": "BLOCKED_UPSTREAM_NOT_SUCCEEDED",
         "reporting": "BLOCKED_UPSTREAM_NOT_SUCCEEDED",
     },
@@ -202,10 +225,48 @@ def _read_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(file))
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Verify a completed local pipeline run.")
-    parser.add_argument("--profile", required=True, choices=sorted(CONFIG_SUFFIX))
-    profile = parser.parse_args(argv).profile
+def run_profile(root: Path, profile: str) -> int:
+    """Run all nine stages and count those that did not behave as documented."""
+
+    unexpected = 0
+    for stage, config in STAGES:
+        result = _stage(root, stage, config, profile)
+        expected = EXPECTED_EXIT[profile].get(stage, 0)
+        outcome = "SUCCEEDED" if result.returncode == 0 else "BLOCKED/FAILED"
+        print(f"{stage:18s} exit={result.returncode} expected={expected} {outcome}", flush=True)
+        if result.returncode != expected:
+            unexpected += 1
+            print(result.stdout + result.stderr)
+    return unexpected
+
+
+def verify_in_disposable_copy(profile: str) -> int:
+    with tempfile.TemporaryDirectory() as temporary:
+        copy = create_copy(Path(temporary) / "repository")
+        print(f"Running the {profile} profile in a disposable copy: {copy}", flush=True)
+        unexpected = run_profile(copy, profile)
+        if unexpected:
+            print(f"{unexpected} stage(s) did not behave as documented.")
+            return 1
+        if EXPECTED_EXIT[profile]:
+            print("Default profile is BLOCKED as documented. It did not complete.", flush=True)
+        # The copy's own script inspects the copy.
+        return subprocess.run(
+            [
+                sys.executable,
+                str(copy / "scripts/verify_pipeline_integrity.py"),
+                "--profile",
+                profile,
+                "--current-tree",
+            ],
+            cwd=copy,
+            env=environment(copy),
+            check=False,
+        ).returncode
+
+
+def inspect_tree(profile: str) -> int:
+    """Check the run present in this tree without writing to it."""
 
     checks = [("Run receipts current", lambda: check_receipts(ROOT, profile))]
     checks.append(("Interim referential closure", lambda: check_references(ROOT)))
@@ -229,6 +290,20 @@ def main(argv: list[str] | None = None) -> int:
         if failed and name == "Run receipts current":
             break
     return 1 if failed else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Verify a local pipeline run.")
+    parser.add_argument("--profile", required=True, choices=sorted(CONFIG_SUFFIX))
+    parser.add_argument(
+        "--current-tree",
+        action="store_true",
+        help="Inspect the run already in this tree instead of building one in a copy.",
+    )
+    args = parser.parse_args(argv)
+    if args.current_tree:
+        return inspect_tree(args.profile)
+    return verify_in_disposable_copy(args.profile)
 
 
 if __name__ == "__main__":

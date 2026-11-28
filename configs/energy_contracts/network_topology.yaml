@@ -1,0 +1,19 @@
+dataset: network_topology
+contract_version: "1.0.0"
+value_type: reference
+description: Region, substation and feeder hierarchy of a fictional simulated distribution network.
+primary_key: [node_id]
+fields:
+  - {name: node_id, type: string, required: true}
+  - {name: node_type, type: string, required: true, allowed: [region, substation, feeder]}
+  - {name: parent_node_id, type: string, required: false}
+  - {name: region_id, type: string, required: true}
+  - {name: geography_scope, type: string, required: true, allowed: [GB_FICTIONAL_SIMULATED, GB]}
+  - {name: firm_capacity_mw, type: number, unit: MW, required: false, minimum: 0.001}
+  - {name: nominal_voltage_kv, type: number, unit: kV, required: false, minimum: 0.4}
+  - {name: latitude_deg, type: number, unit: degrees, required: false, minimum: 49, maximum: 61}
+  - {name: longitude_deg, type: number, unit: degrees, required: false, minimum: -9, maximum: 2}
+  - {name: valid_from_utc, type: timestamp, unit: utc, required: true}
+  - {name: data_origin, type: string, required: true, allowed: [SYNTHETIC]}
+  - {name: source_id, type: string, required: true}
+  - {name: schema_version, type: string, required: true, allowed: ["1.0.0"]}

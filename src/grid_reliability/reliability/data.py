@@ -3,20 +3,22 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from grid_reliability.data_generation.writers import sha256_file
+from grid_reliability.energy.timebase import parse_utc
 from grid_reliability.reliability.config import ReliabilityConfig
+from grid_reliability.reliability.kpis import in_period
 from grid_reliability.reliability.models import ReliabilityError
 
-REQUIRED_DATASETS = ("asset_inventory", "outage_history")
+REQUIRED_DATASETS = ("asset_inventory", "customer_populations", "outage_history")
 OPTIONAL_DATASETS = ("smart_meter_events", "substation_events")
 
 
 def parse_timestamp(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(UTC)
+    return parse_utc(value)
 
 
 def load_inputs(
@@ -86,13 +88,20 @@ def _filter_assessment(
     }.get(name)
     if timestamp_field is None:
         return sorted(rows, key=lambda row: json.dumps(row, sort_keys=True))
-    filtered = [
-        row
-        for row in rows
-        if config.assessment_start
-        <= parse_timestamp(str(row[timestamp_field]))
-        < config.assessment_end
-    ]
+
+    def selected(row: dict[str, Any]) -> bool:
+        start = parse_timestamp(str(row[timestamp_field]))
+        if name == "outage_history":
+            # Includes interruptions carried into the window from before it.
+            return in_period(
+                start,
+                parse_timestamp(str(row["restoration_time"])),
+                config.assessment_start,
+                config.assessment_end,
+            )
+        return config.assessment_start <= start < config.assessment_end
+
+    filtered = [row for row in rows if selected(row)]
     return sorted(
         filtered, key=lambda row: (str(row[timestamp_field]), json.dumps(row, sort_keys=True))
     )

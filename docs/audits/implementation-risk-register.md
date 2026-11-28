@@ -133,3 +133,76 @@ All evidence is local; the new workflows have not run on GitHub.
 | D-27 (R-03) | CI checks only file existence | Partly fixed | `test_reporting_integrity.py::test_pipeline_builds_unique_reconciled_reporting` | V6, V7 | New workflow not yet run on GitHub; no analytical-validity gates | E01 review, E03 |
 | D-28 (R-21) | Duplication and coupling | Open | None | — | Stage coupling reduced by receipts; duplication remains | E02 onwards |
 | D-29 (R-01) | Documentation overstates behaviour | Partly fixed | None | V11 | Portfolio and domain text not exhaustively re-reviewed | Each fix |
+
+## 7. E02 evidence and traceability
+
+Sections 1–6 are earlier records, kept unchanged. This section records state at E02 exit.
+Codes W1–W11 are defined in the
+[E02 record](../milestones/enterprise/e02-energy-data-foundations.md#verification-evidence).
+All E02 evidence is local; the changes have not run on GitHub. Unlisted risks and defects
+are as stated in section 6.
+
+### 7.1 New risks
+
+| ID | Risk | L | I | Score | Mitigation | Milestone |
+| --- | --- | --- | --- | --- | --- | --- |
+| R-29 | NESO historical actuals contain later revisions and no vintage was found, so real-data backtests can look better than live use | 4 | 4 | 16 | Declare publication delay and revision limitation; archive retrievals with checksums from first approval | E03 |
+| R-30 | NESO historic demand forecasts cover cardinal points only, with time bases described differently, so a half-hourly official benchmark is not available | 4 | 3 | 12 | Compare at cardinal points only after verifying time bases against files; keep naive baselines at all periods | E03 |
+
+### 7.2 Risk status
+
+| ID | Status at E02 | Regression test | Evidence | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- |
+| R-03 | Reduced | `test_energy_data.py::test_validator_rejects_each_injected_defect` | W2, W8 | E02 not yet run on GitHub; no analytical-validity gates | E03 |
+| R-06 | Reduced | `test_reliability_fixtures.py::test_every_level_matches_hand_calculated_values` | W2, W8 | Aggregate DAX ASAI absent; DAX unexecuted | E13 |
+| R-07 | Open | None | Documented in the data design | Synthetic forecast skill is built in | E03 |
+| R-08 | Assessed; open | None | [Source assessment](../data/public-source-assessment.md) | No settled multi-year weather vintages; labelled substitutes only | E03 |
+| R-09 | Reduced | `test_energy_time.py::test_as_of_selects_only_what_was_known_at_the_decision_time`<br>`test_energy_time.py::test_as_of_does_not_leak_a_later_revision_of_an_earlier_interval` | W2, W8 | Controls are not yet used by any forecasting path | E03 |
+| R-11 | Open | None | W9 | One scenario per type per year (storms two); 165 interruptions | E04, E16 |
+| R-12 | Unchanged | None | Data labelled fictional and simulated | No network physics | E05 |
+| R-18 | Mitigated for E02 | None | ADR-011; no dependency added | Not resolved on CI Python locally; E03 will need review | E03 |
+| R-20 | Monitored | None | E02 bounded; E03 not started | Ongoing | All |
+| R-21 | Monitored | None | Behaviour changes listed in the E02 record | Breaking reliability changes | All |
+| R-27 | Assessed; owner gate open | `test_energy_data.py::test_retrieval_evidence_requires_an_approved_source_and_complete_record`<br>`test_energy_data.py::test_no_external_source_is_approved_or_accessed` | W2, W8 | No external data retrieved; licence texts need rechecking at first use | E02 owner decision, E11 |
+
+### 7.3 Audit findings
+
+| ID (risk) | E02 status | Regression test | Evidence | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- |
+| D-04 (R-06) | Fixed | `test_data_integrity.py::test_legacy_outages_and_populations_are_consistent`<br>`test_data_integrity.py::test_legacy_generator_caps_simultaneous_interruptions_at_the_feeder_population`<br>`test_reliability_fixtures.py::test_concurrent_interruption_bounds`<br>`test_analytical_blockers.py::test_bad_reliability_inputs_still_block_the_default_profile` | W2, W7, W8 | Synthetic register; no customer identifiers | — |
+| D-09 (R-06) | Fixed in analytics (period convention corrected at acceptance) | `test_reliability_fixtures.py::test_system_values_use_the_same_asai_definition_as_entities`<br>`test_reliability_periods.py::test_year_boundary_carry_out_and_carry_in`<br>`test_reliability_fixtures.py::test_meters_never_change_the_denominator` | W2, W7, W8 | Period CAIDI is not mean duration across boundaries; aggregate DAX ASAI blank | E13 |
+| D-13 (R-07) | Partly addressed | `test_energy_data.py::test_ci_fixture_validates_and_cannot_be_used_as_a_benchmark` | W9 | Forecasting still uses legacy data; benchmark is synthetic | E03 |
+| D-14 (R-11) | Unchanged; still blocking | `test_analytical_blockers.py::test_default_profile_blocks_consumers_but_not_forecasting` | W7, W8 | Not evaluable | E16 |
+| D-18 (R-12) | Partly addressed | `test_energy_data.py::test_demand_and_generation_respond_to_a_full_feeder_interruption`<br>`test_energy_data.py::test_interruptions_never_exceed_customers_at_any_instant` | W2, W9 | Legacy telemetry incoherent; no losses, lines or power flow | E05 |
+| D-19 (R-09) | Fixed | `test_energy_time.py::test_legacy_pipeline_is_correct_across_clock_changes`<br>`test_energy_time.py::test_periods_per_settlement_day` | W2, W8 | Settlement convention unverified against NESO files | — |
+| D-24 (R-03) | Unchanged residual | None | — | Documented no-effect settings remain | E09 |
+| D-25 (R-18) | Partly fixed (unchanged for legacy) | `test_energy_data.py::test_same_seed_gives_identical_files_and_another_seed_does_not` | W9 | Cross-platform identity unverified; constraints not hash-locked | E09 |
+| D-28 (R-21) | Open | None | — | Timestamp parsing and concurrency logic shared where touched; other duplication remains | E03 onwards |
+
+## 8. E02 acceptance corrections
+
+This section records changes made at E02 acceptance review and supersedes section 7 where
+they differ. Evidence codes refer to the final
+[E02 record](../milestones/enterprise/e02-energy-data-foundations.md#verification-evidence).
+All evidence is local.
+
+### 8.1 New risks
+
+| ID | Risk | L | I | Score | Status and mitigation | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R-31 | Verification overwrites a developer's ignored runtime data. **Occurred** early in E02 | 2 | 3 | 6 | Mitigated for verification commands: disposable by default; regression test `test_generated_artifacts.py::test_verification_scripts_leave_the_tree_they_are_run_from_unchanged` (W2, W8). L was higher before this change | The [incident](../milestones/enterprise/e02-energy-data-foundations.md#incident-runtime-folders-written-in-the-owners-tree) cannot be shown to have preserved earlier files. Run targets and direct module execution still write in place | Closed for verification; monitor |
+| R-32 | Period KPIs are misread, especially CAIDI with carried-in or carried-out downtime, or presented as regulatory figures | 3 | 4 | 12 | Documented convention, carried-in columns, no compliance claim; reconciliation tests (W2) | Reporting does not surface the carried-in columns | E13 |
+| R-33 | The 2025 test year is contaminated during development | 3 | 5 | 15 | Reserved by recorded owner decision; prior aggregate exposure disclosed in the E02 record | **Not enforced by code**; generator defined and summarised all years | E03 |
+
+### 8.2 Updates to existing risks and findings
+
+| ID | Update | Regression test | Evidence | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- |
+| R-04 | The E01 mitigation covered tests only; verification scripts could still write in place until now. See R-31 | `test_generated_artifacts.py::test_verification_scripts_leave_the_tree_they_are_run_from_unchanged`<br>`test_bicep_validation_status.py::test_validation_status_is_reported_honestly` | W2, W7, W8 | Writing targets remain by design; Bicep change unverified with real Azure CLI | — |
+| R-06 | Corrected three period defects: whole-outage attribution, discarded carried-in outages, and multi-period system totals | `test_reliability_periods.py::test_periods_add_up_and_match_a_minute_by_minute_count`<br>`test_reliability_periods.py::test_zero_new_interruptions_with_carried_in_downtime`<br>`test_reliability_periods.py::test_loading_keeps_carried_in_outages_and_respects_half_open_edges`<br>`test_reliability_periods.py::test_clock_change_days_use_elapsed_time`<br>`test_reliability_periods.py::test_pipeline_daily_periods_reconcile_with_the_full_window` | W2, W8 | `monthly` is a 31-day step; daily periods are not UK local days; unequal final periods in trends; score uses new events for three components | E13, E16 |
+| R-07 | Unchanged: forecasting continues on synthetic data while weather sources are deferred | None | None | Skill is built in | E03 |
+| R-08 | Open: Open-Meteo, ERA5 and MIDAS deferred by owner | `test_energy_data.py::test_no_external_source_is_approved_or_accessed` | W2 | No approved public weather observations or forecast vintages | After E03 decision |
+| R-18 | Standard library retained by owner decision | None | ADR-011 | Revisit for E03 | E03 |
+| R-27 | NESO approved in principle only; others deferred | `test_energy_data.py::test_retrieval_evidence_requires_an_approved_source_and_complete_record` | W2, W8 | Exact licence unconfirmed; no download authorised | Before retrieval |
+| R-29, R-30 | Unchanged; apply when NESO retrieval is authorised | None | None | As stated in 7.1 | E03 onwards |
+| Generated artefacts | Benchmark, fixtures and runtime outputs are ignored; energy output restricted to the ignored directory | `test_generated_artifacts.py::test_generated_data_and_benchmark_files_are_ignored_by_git`<br>`test_generated_artifacts.py::test_energy_data_cannot_be_written_outside_the_ignored_directory` | W8, W9 | `git add -f` would override ignore rules | — |
