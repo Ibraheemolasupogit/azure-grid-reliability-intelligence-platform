@@ -4,8 +4,11 @@ Proposed expansion into an Enterprise Energy, Grid and Power Systems Intelligenc
 E00–E02 are complete ([E01 record](enterprise/e01-trustworthy-local-baseline.md), commit
 `4ef8c10`; [E02 record](enterprise/e02-energy-data-foundations.md), commit `a053e82`, for
 which the owner reports both workflows passed). E03A is complete (commit `1d79590`, both
-workflows passed; [record](enterprise/e03a-forecasting-design.md)). E03B is implemented
-locally and awaiting owner review ([record](enterprise/e03b-energy-forecasting.md)). Later
+workflows passed; [record](enterprise/e03a-forecasting-design.md)). E03B is complete
+(commit `b40d1cf`; the owner reports both workflows and all four forecasting matrix
+environments passed; [record](enterprise/e03b-energy-forecasting.md)). E03C-A is
+implemented locally and awaiting owner review
+([record](enterprise/e03c-holdout-protocol.md)); the 2025 evaluation has **not** run. Later
 milestones remain proposals.
 
 ## Owner decisions (recorded at E02 approval)
@@ -193,8 +196,9 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 | Step | Scope | Status |
 | --- | --- | --- |
 | E03A | [Experimental design](../forecasting/enterprise-experimental-design.md), splits, point-in-time safeguards, metric definitions, dependency proposal. No models | Complete, commit `1d79590` ([record](enterprise/e03a-forecasting-design.md)) |
-| E03B | Baselines, features, ridge and gradient boosting, regional versus pooled comparison, development folds on 2023–2024 only, artefacts and run records | Implemented, awaiting owner review ([record](enterprise/e03b-energy-forecasting.md)) |
-| E03C | Method freeze and the single 2025 evaluation | **Not started**; separate owner approval |
+| E03B | Baselines, features, ridge and gradient boosting, regional versus pooled comparison, development folds on 2023–2024 only, artefacts and run records | Complete, commit `b40d1cf` ([record](enterprise/e03b-energy-forecasting.md)) |
+| E03C-A | Frozen protocol, run receipt, failed-fit checks, controlled access, persistent attempt ledger, quality-command contract; invented data only | Implemented, awaiting owner review ([record](enterprise/e03c-holdout-protocol.md)) |
+| E03C-B | Frozen fit on 2023–2024, then the single authorised 2025 evaluation | **Not started**; separate owner authorisation |
 
 ### E04: Probabilistic forecasting and calibration
 
@@ -318,10 +322,12 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 
 ## 6. Decisions needed from the owner
 
-Before E03C:
+Before E03C-B:
 
-1. The [E03B review decisions](enterprise/e03b-energy-forecasting.md#decisions-for-owner-review),
-   first of all how to treat the solar boosting training failure before 2025 is opened.
+1. The [E03C-A remaining blockers](enterprise/e03c-holdout-protocol.md#remaining-blockers):
+   review and commit, approve the frozen fit on the real 2023–2024 data (which also
+   validates the provisional 5% limit), and only then decide whether to authorise the 2025
+   evaluation.
 
 Before real data:
 
@@ -331,5 +337,5 @@ Before real data:
 
 ## 7. Recommended next bounded milestone
 
-**E03C: method freeze and the single 2025 evaluation**, only after E03B review and a
-recorded decision on solar boosting. E03C and E04 have **not** been started.
+**E03C-B: the frozen fit, then the single 2025 evaluation**, only after E03C-A review and
+explicit owner authorisation. The 2025 evaluation and E04 have **not** been started.

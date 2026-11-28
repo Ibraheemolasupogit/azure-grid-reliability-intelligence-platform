@@ -267,3 +267,52 @@ changed workflow has not run on GitHub. Test files are `test_energy_forecasting_
 | R-33 | Held: no reserved interval trained on, evaluated or used to select | `test_energy_forecasting_models.py::test_the_reserved_year_cannot_be_prepared_trained_or_evaluated` | As in section 9.2 | E03C |
 | D-03, D-10, D-11 | Replaced **in the new energy layer** by direct multi-step forecasting with purged labels and elapsed-time lags. Legacy defects remain contained | Perturbation and label tests above | The legacy pipeline is unchanged | — |
 | D-13, D-26 | Partly addressed: the benchmark is now forecast and evaluated in the new layer | None | Synthetic only; legacy forecasting unchanged | E03 |
+
+## 11. E03C-A evidence and traceability
+
+This section records state at E03C-A and supersedes earlier sections where they differ;
+they are otherwise unchanged. Evidence is in the
+[E03C-A record](../milestones/enterprise/e03c-holdout-protocol.md). It is local, uses
+invented data only and has not run on GitHub. **The 2025 holdout has not been opened.** Test
+files are `test_energy_forecasting_holdout*.py`.
+
+### 11.1 New risks
+
+| ID | Risk | L | I | Score | Status and mitigation | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R-44 | A failed-fit rule stops a sound model (false positive). Ridge often forecasts below zero before clipping, and the zero-share limit has never met benchmark data | 3 | 4 | 12 | Open. The same rules run on training-origin forecasts at the frozen fit, before authorisation | Passing on 2023–2024 does not guarantee passing in 2025. A stop after opening consumes the attempt; any later threshold change is made after seeing 2025 inputs and forecasts and must be disclosed | E03C-B |
+| R-45 | The authorisation or single-attempt gate is bypassed: a record written by someone other than the owner, a copied or new run directory, edited code with a new pin, or direct file reads | 2 | 5 | 10 | Record bound to protocol and receipt checksums; attempts claimed before access; changes visible in Git | Not authentication, not tamper-proof; the attempt record is per run directory | E03C-B, E09 |
+| R-46 | A bad forecast passes every check, for example a plausible but biased or partly stale one | 3 | 4 | 12 | Checks target observed and named failure shapes; all baselines are reported | Checks are not a skill test and deliberately use no outcome | E03C-B |
+| R-47 | The environment or benchmark differs between the frozen fit and the evaluation, or the regenerated benchmark does not match the pins | 2 | 3 | 6 | Receipt requires identical code, Python, platform, packages, threads and benchmark files; dataset checksums are pinned | Cross-platform generator identity is unverified; an operating-system update would require a new, disclosed fit | E03C-B |
+
+### 11.2 Updates to existing risks and findings
+
+| ID | E03C-A update | Regression test | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- |
+| R-40 | Reduced for the evaluation: the owner replaced the fragile model with regional ridge, and predeclared checks stop all-zero productive output. The boosting failure itself is **not fixed or explained** | `test_energy_forecasting_holdout.py::test_the_e03b_failure_shape_is_caught`<br>`test_energy_forecasting_holdout.py::test_night_zeros_are_legitimate_and_reported` | Development MASE of the replacement is worse (0.363 against 0.325) | E03C-B |
+| R-43 | Mitigated for the frozen run: the receipt records code, dependency, benchmark manifest, quality-report and frozen-artefact checksums, seeds and settings | `test_energy_forecasting_holdout.py::test_the_fit_writes_eighteen_models_and_a_complete_receipt`<br>`test_energy_forecasting_holdout.py::test_anything_changed_since_the_fit_keeps_the_holdout_closed` | The E03B run itself still lacks these; evidence is not backed up | E09 |
+| R-33 | Held. A reserved-year route now exists, separate from unchanged development code, and needs authorisation for the benchmark | `test_energy_forecasting_holdout.py::test_no_reserved_value_can_change_the_frozen_fit`<br>`test_energy_forecasting_holdout.py::test_the_real_route_needs_authorisation_bound_to_the_receipt`<br>`test_energy_forecasting_holdout_access.py::test_the_real_holdout_is_closed_without_authorisation` | As R-45; earlier aggregate exposure of 2025 remains | E03C-B |
+| R-09, R-39 | Reduced for evaluation: point-in-time rules reused unchanged; holdout containers cannot supply fitting statistics | `test_energy_forecasting_holdout.py::test_a_forecast_uses_only_what_its_origin_could_know`<br>`test_energy_forecasting_holdout.py::test_holdout_containers_cannot_supply_fitting` | Not tamper-proof; 2025 values are in memory as later origins' inputs | — |
+| R-36 | Unchanged; no further tuning | None | Development scores remain optimistic | E03C-B |
+| R-37 | Unchanged: one frozen fit, up to 12 months old | None | Measured only by the evaluation itself | E03C-B |
+| R-41 | Not relevant to the frozen models: all are ridge JSON | `test_energy_forecasting_holdout.py::test_the_fit_writes_eighteen_models_and_a_complete_receipt` | Saved E03B boosting artefacts remain pickle-based | E09 |
+
+## 12. E03C-A acceptance corrections
+
+This section records state after the acceptance corrections and supersedes section 11 where
+they differ. Evidence is local and uses invented data only. **The 2025 holdout has not been
+opened**, and the frozen fit has not been run on the benchmark.
+
+### 12.1 New risks
+
+| ID | Risk | L | I | Score | Status and mitigation | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R-48 | The persistent attempt ledger is lost, moved or bypassed, so an earlier attempt is forgotten | 2 | 5 | 10 | Fixed per-user location; refuses unexpected content, numbering gaps and run directories it does not know | Local files the user can delete or edit; another account or machine starts empty; not backed up; advisory POSIX lock, unreliable on network file systems | E03C-B, E09 |
+| R-49 | A development-only contributor mistakes `make quality-core` for the quality gate | 2 | 3 | 6 | The command states what it does not check; `make quality` and `make test-cov` require the extra; CI enforces full coverage | A bare `pytest --cov` without the extra still reports under 80% | E09 |
+
+### 12.2 Updates to existing risks and findings
+
+| ID | Update | Regression test | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- |
+| R-44 | The owner **provisionally** retains the 5% limit, subject to validation on development data before holdout access: the frozen fit's health gate | `test_energy_forecasting_holdout.py::test_a_failed_fit_keeps_the_holdout_closed` | Not yet run on benchmark data; the validation is in-sample | E03C-B |
+| R-45 | Reduced for **accidental** repetition: attempts are now counted outside run directories, by benchmark and protocol, across protocol versions, under a lock. This replaces section 11's "the attempt record is per run directory" | `test_energy_forecasting_holdout_access.py::test_concurrent_attempts_give_exactly_one_claim`<br>`test_energy_forecasting_holdout_access.py::test_a_killed_attempt_is_recorded_as_interrupted_and_stays_consumed`<br>`test_energy_forecasting_holdout_access.py::test_a_new_protocol_version_does_not_restart_the_count`<br>`test_energy_forecasting_holdout.py::test_a_fresh_copy_of_the_run_cannot_repeat_the_evaluation` | Deliberate bypass is unchanged: no authentication or tamper-evidence; see R-48 | E03C-B, E09 |

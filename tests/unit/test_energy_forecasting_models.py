@@ -288,9 +288,21 @@ def test_the_reserved_year_cannot_be_prepared_trained_or_evaluated(
     final = final_test_origins()[0]
     with pytest.raises(ReservedDataError):
         prepare.prepare_technology(data, "demand", FOLDS[:1], [final])
+    # E03C: only these may name the reserved origins, and development code may not reach
+    # any holdout module.
+    named_in = {"splits.py", "holdout_access.py", "holdout_data.py"}
     for path in PACKAGE.glob("*.py"):
-        if path.name != "splits.py":
-            assert "final_test_origins" not in path.read_text(encoding="utf-8"), path.name
+        source = path.read_text(encoding="utf-8")
+        if path.name not in named_in:
+            assert "final_test_origins" not in source, path.name
+        if not path.name.startswith("holdout"):
+            imported = set()
+            for node in ast.walk(ast.parse(source)):
+                if isinstance(node, ast.ImportFrom):
+                    imported |= {node.module or "", *(alias.name for alias in node.names)}
+                elif isinstance(node, ast.Import):
+                    imported |= {alias.name for alias in node.names}
+            assert not any("holdout" in name for name in imported), path.name
 
 
 # Search space, design matrices and artefacts ---------------------------------

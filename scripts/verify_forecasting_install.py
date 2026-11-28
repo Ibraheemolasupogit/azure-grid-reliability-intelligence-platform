@@ -36,6 +36,12 @@ def main() -> int:
         print(f"Imports succeeded on CPython {platform.python_version()} {platform.system()}.")
     for problem in problems:
         print(f"- {problem}")
+    if problems:
+        print(
+            "The full quality gate and forecasting need the pinned extra:\n"
+            '  python3 -m pip install -c constraints.txt -e ".[dev,forecasting]"\n'
+            "With the development extra only, run make quality-core (not the quality gate)."
+        )
     return 1 if problems else 0
 
 

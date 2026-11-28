@@ -9,9 +9,13 @@ from typing import Any
 
 import pytest
 
+from grid_reliability.energy.forecasting import holdout_ledger
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-PROTECTED_TREES = tuple(
-    str(REPOSITORY_ROOT / name) for name in ("data", "outputs", "reports", "dashboard")
+# The user's persistent holdout-attempt ledger is protected like the runtime trees.
+PROTECTED_TREES = (
+    *(str(REPOSITORY_ROOT / name) for name in ("data", "outputs", "reports", "dashboard")),
+    str(holdout_ledger.ledger_root().parent),
 )
 # scripts/verify_test_isolation.py disables the guard so that it can judge isolation
 # purely by comparing files before and after the run.
@@ -70,6 +74,16 @@ def _guard(event: str, args: tuple[Any, ...]) -> None:
 
 if not GUARD_DISABLED:
     sys.addaudithook(_guard)
+
+
+@pytest.fixture(autouse=True)
+def _isolated_holdout_ledger(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every test gets its own empty attempt ledger."""
+
+    root = tmp_path_factory.mktemp("holdout-ledger")
+    monkeypatch.setattr(holdout_ledger, "ledger_root", lambda: root)
 
 
 @pytest.fixture(autouse=True)

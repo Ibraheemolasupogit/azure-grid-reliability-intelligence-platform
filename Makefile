@@ -1,4 +1,4 @@
-.PHONY: verify-forecasting-install inspect-integrity-ci inspect-integrity-local energy-data-ci energy-data-benchmark clean-energy-data verify-default-profile test-reverse verify-test-isolation verify-test-independence run-ci-profile run-local-profile verify-integrity-ci verify-integrity-local clean-run-state install format lint type-check test test-cov quality generate-data generate-data-ci ingest-data ingest-data-ci validate-data demo-ingestion-ci forecast-data forecast-data-ci forecast-demo assess-asset-health assess-asset-health-ci asset-health-demo predict-outages predict-outages-ci outage-prediction-demo calculate-reliability calculate-reliability-ci reliability-demo monitor-platform monitor-platform-ci monitoring-demo build-assistant-index run-assistant run-assistant-ci evaluate-assistant assistant-demo build-reporting-model build-reporting-model-ci validate-reporting-model reporting-demo validate-iac lint-bicep build-bicep verify-azure-blueprint portfolio-check azure-what-if clean-data clean-interim clean-quarantine clean-ingestion-reports clean-forecasting clean-model-artifacts clean-forecast-reports clean-asset-health clean-asset-health-reports clean-outage-prediction clean-outage-models clean-outage-reports clean-reliability clean-reliability-reports clean-monitoring clean-monitoring-reports clean-assistant clean-assistant-reports clean-reporting clean-reporting-reports clean
+.PHONY: quality-core verify-forecasting-install inspect-integrity-ci inspect-integrity-local energy-data-ci energy-data-benchmark clean-energy-data verify-default-profile test-reverse verify-test-isolation verify-test-independence run-ci-profile run-local-profile verify-integrity-ci verify-integrity-local clean-run-state install format lint type-check test test-cov quality generate-data generate-data-ci ingest-data ingest-data-ci validate-data demo-ingestion-ci forecast-data forecast-data-ci forecast-demo assess-asset-health assess-asset-health-ci asset-health-demo predict-outages predict-outages-ci outage-prediction-demo calculate-reliability calculate-reliability-ci reliability-demo monitor-platform monitor-platform-ci monitoring-demo build-assistant-index run-assistant run-assistant-ci evaluate-assistant assistant-demo build-reporting-model build-reporting-model-ci validate-reporting-model reporting-demo validate-iac lint-bicep build-bicep verify-azure-blueprint portfolio-check azure-what-if clean-data clean-interim clean-quarantine clean-ingestion-reports clean-forecasting clean-model-artifacts clean-forecast-reports clean-asset-health clean-asset-health-reports clean-outage-prediction clean-outage-models clean-outage-reports clean-reliability clean-reliability-reports clean-monitoring clean-monitoring-reports clean-assistant clean-assistant-reports clean-reporting clean-reporting-reports clean
 
 install:
 	python3 -m pip install --upgrade pip
@@ -18,10 +18,19 @@ type-check:
 test:
 	python3 -m pytest
 
-test-cov:
-	python3 -m pytest --cov --cov-report=term-missing
+# Coverage is a full-suite measure: it needs the forecasting extra, and no forecasting test
+# may skip. The 80% threshold is set in pyproject.toml and covers all of the package.
+test-cov: verify-forecasting-install
+	GRID_REQUIRE_FORECASTING=1 python3 -m pytest --cov --cov-report=term-missing
 
-quality: lint type-check test-cov
+# The quality gate. Install with: python3 -m pip install -c constraints.txt -e ".[dev,forecasting]"
+quality: verify-forecasting-install lint type-check test-cov
+
+# For a development-extra-only install. NOT the quality gate: no type check and no coverage
+# threshold, because both need the forecasting libraries. Forecasting model tests skip.
+quality-core: lint test
+	@echo "quality-core passed. This is NOT the quality gate: types and coverage were not checked."
+	@echo "Run make quality with the forecasting extra before relying on a change."
 
 test-reverse:
 	python3 -m pytest --reverse-order

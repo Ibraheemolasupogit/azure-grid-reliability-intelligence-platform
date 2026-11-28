@@ -6,7 +6,8 @@ E03A design for forecasting on the synthetic 30-minute benchmark
 
 **E03B has fitted and evaluated the baselines and candidates on 2023–2024 only**
 ([record](../milestones/enterprise/e03b-energy-forecasting.md)); 2025 has not been
-evaluated. All data is invented. **Nothing measured here describes real-world forecasting
+evaluated. E03C-A froze the evaluation protocol
+([section 16](#16-e03c-a-frozen-protocol)). All data is invented. **Nothing measured here describes real-world forecasting
 accuracy.** Sections written at E03A keep their wording unless marked.
 
 Status of each part:
@@ -15,7 +16,7 @@ Status of each part:
 | --- | --- |
 | Origins, horizons, splits, point-in-time access, benchmark loading, metric arithmetic | Implemented in E03A in [`grid_reliability.energy.forecasting`](../../src/grid_reliability/energy/forecasting/) (standard library) |
 | Baselines, features, candidates, comparisons, strata, bootstrap, selection | Implemented in E03B; see [section 15](#15-e03b-implementation-clarifications-and-outcome) |
-| Final 2025 evaluation | Specified only; not started |
+| Final 2025 evaluation | Protocol and access path implemented in E03C-A and tested on invented data; **not run** |
 | New dependencies | Approved and adopted in E03B as the optional `forecasting` extra |
 
 ## 1. What the benchmark provides
@@ -112,6 +113,10 @@ example of each season.
    ordinary forecasting input. There is no refit, recalibration or rescaling in 2025.
 5. Evaluate once; report every frozen candidate and baseline, whatever the result. Any
    rerun, including for a defect, is disclosed with both results.
+
+**Superseded in part at E03C-A** ([section 16](#16-e03c-a-frozen-protocol)): the text above
+is the E03A wording. Step 2's access path now exists, and step 5 is narrowed to the six
+frozen models and all three baselines.
 
 ### Prior exposure of 2025
 
@@ -432,3 +437,22 @@ half the labels are night zeros, and some such fits predicted zero everywhere
 The design did not anticipate this. Section 8 is left as registered; any correction needs
 an owner decision before the 2025 evaluation and must be disclosed as made after seeing
 2024 results.
+
+## 16. E03C-A frozen protocol
+
+The [E03C-A record](../milestones/enterprise/e03c-holdout-protocol.md) and
+[`holdout_protocol_e03c.json`](../../configs/holdout_protocol_e03c.json) govern the 2025
+evaluation. Where they differ from the sections above, they take precedence. Differences:
+
+| Topic | Change | When decided |
+| --- | --- | --- |
+| Solar day-ahead model | Regional ridge (penalty 10) replaces the E03B selection, boosting. The selection rule was not rerun | **After** 2024 results, **before** any 2025 value was opened |
+| What is evaluated | Six regional ridge models and all three baselines. Other E03B candidates are not fitted or scored on 2025 (narrows final-protocol step 5) | E03C-A |
+| 2025 primary score | Mean over 12 target-month groups, each scaled by the single frozen scale, as in the frozen diagnostic; region metrics pooled over all points are also reported | E03C-A |
+| Primary comparator | Each task's best E03B development baseline, fixed in the protocol | E03C-A |
+| Uncertainty | The 14-origin block bootstrap is unchanged; added: a 28-origin sensitivity, per-origin summaries and, week-ahead, non-overlapping origin subsets | E03C-A |
+| Failed fits | Predeclared [stop rules](../milestones/enterprise/e03c-holdout-protocol.md#failed-fit-safeguards) (section 8 did not anticipate them). The 5% renewable-zero limit is provisional until validated on development data | E03C-A |
+| Reruns | Step 5's disclosed reruns are enforced by a [persistent attempt ledger](../milestones/enterprise/e03c-holdout-protocol.md#persistent-attempt-ledger); a failed or interrupted real attempt is consumed | E03C-A acceptance |
+
+Grids, features, origins, horizons, baselines, clipping and metric definitions are
+unchanged. No hyperparameter search was run.

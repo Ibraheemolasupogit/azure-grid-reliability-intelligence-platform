@@ -6,7 +6,9 @@ Thank you for improving this Azure-mapped grid reliability intelligence platform
 
 1. Create and activate a Python 3.11+ virtual environment.
 2. Run `make install`.
-3. Run `make quality` before opening a pull request.
+3. Run `make quality` before opening a pull request. It needs both extras; `make quality-core`
+   is a partial check for a development-only install and is not a substitute
+   ([details](docs/operations/local-development.md#quality-checks)).
 
 ## Scope Discipline
 

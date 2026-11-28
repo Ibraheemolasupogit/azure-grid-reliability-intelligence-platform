@@ -2,7 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - E03B multi-horizon forecasting and development evaluation
+## [Unreleased] - E03C-A frozen holdout protocol and evaluation readiness
+
+### Added
+
+- Pinned 2025 evaluation protocol, run receipt, failed-fit stop rules, authorised
+  reserved-year access separate from development access, paired comparisons with
+  origin-level uncertainty, and a memory-limited runner. Tested on invented data only.
+  **2025 has not been evaluated.**
+- Persistent holdout attempt ledger outside run directories, with a per-benchmark lock;
+  failed and interrupted attempts are recorded and consumed. Local safeguard only.
+- `make quality-core` for development-only installs (not the quality gate).
+
+### Changed
+
+- For the 2025 evaluation only, regional ridge replaces the E03B solar day-ahead
+  selection (gradient boosting): decided after development and before any 2025
+  evaluation. E03B evidence and sources are unchanged.
+- `make quality` and `make test-cov` now require the pinned forecasting extra and forbid
+  skipping its tests. The 80% coverage threshold and measured code are unchanged.
+
+## E03B multi-horizon forecasting and development evaluation
 
 ### Added
 
