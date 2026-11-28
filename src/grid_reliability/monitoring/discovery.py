@@ -6,6 +6,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+from grid_reliability.common.lineage import (
+    FAILED,
+    PIPELINE_STAGES,
+    UpstreamError,
+    read_receipt,
+    require_stage,
+)
 from grid_reliability.monitoring.config import MonitoringConfig
 from grid_reliability.monitoring.models import ComponentRun, MonitoringError, parse_timestamp
 
@@ -25,7 +32,8 @@ def discover_component_runs(project_root: Path, config: MonitoringConfig) -> lis
         if component == "data_generation":
             records.append(_discover_data_generation(project_root, config))
             continue
-        records.extend(_discover_run_directories(project_root, config, component))
+        if component in PIPELINE_STAGES:
+            records.append(_discover_current_run(project_root, config, component))
     return sorted(records, key=lambda row: (row.component_name, row.run_id, row.metrics_path or ""))
 
 
@@ -74,50 +82,82 @@ def _discover_data_generation(project_root: Path, config: MonitoringConfig) -> C
     )
 
 
-def _discover_run_directories(
+def _discover_current_run(
     project_root: Path, config: MonitoringConfig, component: str
-) -> list[ComponentRun]:
+) -> ComponentRun:
+    """Observe only the component's current run, as recorded by its run receipt.
+
+    Monitoring must report failures, so an unconsumable run is still recorded. Metrics
+    are read only when they are trustworthy: a consumable run, or a run that finished
+    and recorded its own failure.
+    """
+
     source_root = project_root / config.source_roots[component]
+    try:
+        receipt = read_receipt(project_root, component)
+    except UpstreamError as exc:
+        return _unconsumable_record(component, "unknown", exc.reason)
+    if receipt is None:
+        return _missing_record(
+            project_root=project_root,
+            component=component,
+            source_root=source_root,
+            required=component in config.required_components,
+        )
+    blocked_reason: str | None = None
+    try:
+        require_stage(project_root, component, config.profile)
+    except UpstreamError as exc:
+        blocked_reason = exc.reason
+    recorded_failure = receipt.status == FAILED and bool(receipt.outputs)
+    if blocked_reason and not recorded_failure:
+        return _unconsumable_record(component, receipt.run_id, blocked_reason)
+    # Only ingestion states its own failure in its metrics. For other stages the
+    # receipt is the authority, and their metrics must not be scored as healthy.
+    if recorded_failure and component != "ingestion":
+        return _unconsumable_record(component, receipt.run_id, receipt.stage_status)
+
+    run_root = source_root / receipt.run_id
     metrics_name, manifest_name = RUN_FILES[component]
-    if not source_root.exists():
-        return [
-            _missing_record(
-                project_root=project_root,
-                component=component,
-                source_root=source_root,
-                required=component in config.required_components,
-            )
-        ]
-    records: list[ComponentRun] = []
-    for run_root in sorted(path for path in source_root.iterdir() if path.is_dir()):
-        if run_root.is_symlink():
-            continue
-        metrics_path = run_root / metrics_name
-        manifest_path = run_root / manifest_name
-        metrics, metrics_malformed = _read_json(metrics_path)
-        manifest, manifest_malformed = _read_json(manifest_path)
-        records.append(
-            _normalise_run(
-                project_root,
-                component,
-                run_root.name,
-                metrics_path,
-                manifest_path,
-                metrics,
-                manifest,
-                metrics_malformed or manifest_malformed,
-            )
-        )
-    if not records:
-        records.append(
-            _missing_record(
-                project_root=project_root,
-                component=component,
-                source_root=source_root,
-                required=component in config.required_components,
-            )
-        )
-    return records
+    metrics_path = run_root / metrics_name
+    manifest_path = run_root / manifest_name
+    metrics, metrics_malformed = _read_json(metrics_path)
+    manifest, manifest_malformed = _read_json(manifest_path)
+    return _normalise_run(
+        project_root,
+        component,
+        receipt.run_id,
+        metrics_path,
+        manifest_path,
+        metrics,
+        manifest,
+        metrics_malformed or manifest_malformed,
+    )
+
+
+def _unconsumable_record(component: str, run_id: str, reason: str) -> ComponentRun:
+    return ComponentRun(
+        component_name=component,
+        run_id=run_id,
+        run_status=f"FAILED_{reason}",
+        run_timestamp=None,
+        assessment_start=None,
+        assessment_end=None,
+        input_record_count=None,
+        output_record_count=None,
+        invalid_record_count=None,
+        warning_count=None,
+        error_count=None,
+        primary_metric_name=None,
+        primary_metric_value=None,
+        manifest_path=None,
+        metrics_path=None,
+        schema_version=None,
+        synthetic_data_flag=False,
+        metrics={},
+        manifest={},
+        source_paths=(),
+    )
 
 
 def _normalise_run(

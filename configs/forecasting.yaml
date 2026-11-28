@@ -7,7 +7,7 @@ target_source: smart_meter_events
 target_column: active_energy_kwh
 aggregation_level: grid_region
 timestamp_frequency_minutes: 60
-forecast_horizons: [1, 4]
+forecast_horizons: [1]
 minimum_history_intervals: 36
 validation_intervals: 4
 test_intervals: 4

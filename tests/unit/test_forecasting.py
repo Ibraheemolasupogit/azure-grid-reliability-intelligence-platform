@@ -9,10 +9,12 @@ from pathlib import Path
 import pytest
 
 from grid_reliability.common import ConfigurationError
+from grid_reliability.common.lineage import UpstreamError
 from grid_reliability.data_generation.config import load_generation_config
 from grid_reliability.data_generation.pipeline import generate_datasets
 from grid_reliability.forecasting.aggregation import aggregate_series
 from grid_reliability.forecasting.config import load_forecasting_config
+from grid_reliability.forecasting.data import load_interim_dataset
 from grid_reliability.forecasting.features import build_feature_rows
 from grid_reliability.forecasting.metrics import evaluate_predictions
 from grid_reliability.forecasting.models import ForecastingError, PredictionRow, TimeSeriesPoint
@@ -175,8 +177,10 @@ def test_cli_success_and_insufficient_history_failure(
 def test_missing_interim_file_fails(tmp_path: Path) -> None:
     workspace = _workspace(tmp_path)
     config = load_forecasting_config(_write_forecasting_config(workspace), project_root=workspace)
-    with pytest.raises(ForecastingError, match="interim dataset missing"):
+    with pytest.raises(UpstreamError, match="UPSTREAM_MISSING"):
         run_forecasting(config, project_root=workspace)
+    with pytest.raises(ForecastingError, match="interim dataset missing"):
+        load_interim_dataset(workspace / "data/interim", "smart_meter_events")
 
 
 def _workspace(tmp_path: Path) -> Path:
@@ -205,7 +209,7 @@ def _write_ingestion_config(workspace: Path) -> Path:
     path.write_text(
         "\n".join(
             [
-                "profile: test",
+                "profile: ci",
                 "source_root: data/raw",
                 "interim_root: data/interim",
                 "quarantine_root: data/quarantine",

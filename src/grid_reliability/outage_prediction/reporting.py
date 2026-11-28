@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
+from grid_reliability.common.validity import label_unvalidated
 from grid_reliability.outage_prediction.config import OutagePredictionConfig
 from grid_reliability.outage_prediction.models import (
     ClassificationMetric,
@@ -34,6 +35,10 @@ def write_reports(
     paths["risk_report"].write_text(_risk_report(predictions), encoding="utf-8")
     paths["model_card"].write_text(_model_card(config, selection), encoding="utf-8")
     paths["executive_summary"].write_text(_summary(predictions, selection), encoding="utf-8")
+    label_unvalidated(
+        paths.values(),
+        "outage-risk scores and model selection. See evaluation_status in metrics.json.",
+    )
     return paths
 
 

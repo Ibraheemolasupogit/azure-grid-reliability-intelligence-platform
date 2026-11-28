@@ -13,14 +13,25 @@ from statistics import mean
 from typing import Any
 
 from grid_reliability.common.exceptions import ConfigurationError
+from grid_reliability.common.lineage import (
+    EXIT_UPSTREAM_BLOCKED,
+    UpstreamError,
+    finish_stage,
+    start_stage,
+)
 from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.common.settings import load_settings
 from grid_reliability.data_generation.writers import sha256_file
 from grid_reliability.genai.chunking import chunk_documents
 from grid_reliability.genai.citations import build_citations
 from grid_reliability.genai.config import AssistantConfig, load_assistant_config
+from grid_reliability.genai.containment import (
+    IntentMatch,
+    match_intent,
+    row_names_entity,
+)
 from grid_reliability.genai.deterministic_provider import DeterministicLocalProvider
-from grid_reliability.genai.discovery import discover_sources
+from grid_reliability.genai.discovery import discover_sources, required_stages
 from grid_reliability.genai.evaluation import (
     evaluate_responses,
     evaluation_metrics,
@@ -77,6 +88,13 @@ def run_assistant(
     root = (project_root or resolve_project_root()).resolve()
     settings = load_settings(project_root=root)
     effective_run_id = build_run_id(config, run_id)
+    upstream = start_stage(
+        root,
+        "genai",
+        run_id=effective_run_id,
+        profile=config.profile,
+        requires=required_stages(config),
+    )
     sources = discover_sources(root, config)
     documents = extract_documents(root, sources)
     chunks = chunk_documents(documents, config)
@@ -96,12 +114,10 @@ def run_assistant(
         classification = classify_query(query)
         classifications[query.query_id] = classification
         safety_allowed, safety_reason = safety_status(classification)
-        scored = index.search(
-            query.query_text,
-            classification,
-            top_k=config.top_k,
-            minimum_score=config.minimum_relevance_score,
-        )
+        match = match_intent(query.query_text) if safety_allowed else None
+        if match and match.intent.category not in config.allowed_query_categories:
+            match = None
+        scored = _approved_evidence(index, query, classification, match, config) if match else []
         selected_chunks = tuple(chunk for chunk, _, _ in scored[: config.maximum_context_chunks])
         selected_chunks = _bounded_context(selected_chunks, config.maximum_context_characters)
         retrievals = tuple(
@@ -119,12 +135,11 @@ def run_assistant(
             for rank, (chunk, score, rationale) in enumerate(scored[: config.top_k], start=1)
         )
         grounding = evaluate_grounding(
-            config,
-            classification,
             selected_chunks,
             retrievals,
             safety_allowed=safety_allowed,
             safety_reason_code=safety_reason,
+            missing_evidence_reason=_missing_reason(match),
         )
         citations = (
             build_citations(selected_chunks)
@@ -207,6 +222,15 @@ def run_assistant(
         evaluations=evaluations,
         metrics=metrics,
     )
+    finish_stage(
+        root,
+        "genai",
+        run_id=effective_run_id,
+        profile=config.profile,
+        upstream=upstream,
+        outputs=[*output_paths.values(), *report_paths.values()],
+        limitations=("ASSISTANT_NOT_OPERATIONALLY_VALIDATED",),
+    )
     result = AssistantRunResult(
         run_id=effective_run_id,
         documents=documents,
@@ -218,6 +242,46 @@ def run_assistant(
         metrics=metrics,
     )
     return result, PipelineOutputs(output_paths, report_paths)
+
+
+def _approved_evidence(
+    index: LexicalIndex,
+    query: QueryInput,
+    classification: QueryClassification,
+    match: IntentMatch,
+    config: AssistantConfig,
+) -> list[tuple[EvidenceChunk, float, str]]:
+    """Rank only the one evidence file approved for the matched intent."""
+
+    ranked = index.search(
+        query.query_text,
+        classification,
+        top_k=max(1, len(index.chunks)),
+        minimum_score=config.minimum_relevance_score,
+    )
+    intent = match.intent
+    selected = [
+        item
+        for item in ranked
+        if item[0].component_name == intent.component
+        and Path(item[0].source_path).name == intent.evidence_file
+        and (
+            match.entity_id is None
+            or (
+                intent.entity_column is not None
+                and row_names_entity(item[0].content, intent.entity_column, match.entity_id)
+            )
+        )
+    ]
+    return selected[: config.top_k]
+
+
+def _missing_reason(match: IntentMatch | None) -> str:
+    if match is None:
+        return "UNSUPPORTED_INTENT"
+    if match.entity_id is not None:
+        return "ENTITY_NOT_IN_EVIDENCE"
+    return "INSUFFICIENT_GROUNDED_EVIDENCE"
 
 
 def _queries(
@@ -329,8 +393,7 @@ def _metrics(
     )
     return {
         "queries_processed": len(responses),
-        "grounded": response_counts.get(ResponseStatus.GROUNDED.value, 0),
-        "partially_grounded": response_counts.get(ResponseStatus.PARTIALLY_GROUNDED.value, 0),
+        "retrieved_unverified": response_counts.get(ResponseStatus.RETRIEVED_UNVERIFIED.value, 0),
         "insufficient_evidence": response_counts.get(ResponseStatus.INSUFFICIENT_EVIDENCE.value, 0),
         "restricted_requests": response_counts.get(ResponseStatus.REFUSED.value, 0),
         "zero_result_queries": sum(1 for response in responses if response.retrieval_score == 0),
@@ -372,7 +435,6 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run local grid operations assistant.")
     parser.add_argument("--config", required=True)
     parser.add_argument("--source-root")
-    parser.add_argument("--index-root")
     parser.add_argument("--output-root")
     parser.add_argument("--report-root")
     parser.add_argument("--run-id")
@@ -395,7 +457,6 @@ def main(argv: list[str] | None = None) -> int:
             config_path,
             project_root=root,
             source_root=args.source_root,
-            index_root=args.index_root,
             output_root=args.output_root,
             report_root=args.report_root,
             category=args.category,
@@ -413,6 +474,9 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigurationError as exc:
         parser.error(str(exc))
         return 2
+    except UpstreamError as exc:
+        print(json.dumps({"run_status": "BLOCKED_UPSTREAM", "error": str(exc)}))
+        return EXIT_UPSTREAM_BLOCKED
     except AssistantError as exc:
         print(json.dumps({"run_status": "FAILED_ASSISTANT_SOURCE", "error": str(exc)}))
         return 3

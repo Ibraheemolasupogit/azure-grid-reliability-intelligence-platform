@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 
+from grid_reliability.common.config_checks import reject_unknown_keys
 from grid_reliability.common.exceptions import ConfigurationError
 
 SUPPORTED_INTERVALS = {5, 10, 15, 30, 60}
@@ -113,6 +114,7 @@ def load_generation_config(
     if not path.is_absolute():
         path = root / path
     raw = _read_yaml(path)
+    reject_unknown_keys(raw, (item.name for item in fields(SyntheticDataConfig)), "synthetic data")
 
     timezone = _validate_timezone(raw.get("timezone", "Europe/London"))
     if start is not None:

@@ -1,6 +1,8 @@
 # GenAI Documentation
 
-This folder documents the deterministic retrieval-grounded Grid Operations Assistant.
+This folder documents the deterministic Grid Operations Assistant. **It is not operationally validated**: it is
+limited to an allow-list and no response is verified. Start with the
+[safety policy](safety-policy.md).
 
 - [Assistant architecture](assistant-architecture.md)
 - [Source governance](source-governance.md)

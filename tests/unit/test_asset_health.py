@@ -15,6 +15,7 @@ from grid_reliability.asset_health.models import AssetFeatures, AssetRecord, Hea
 from grid_reliability.asset_health.pipeline import main, run_asset_health
 from grid_reliability.asset_health.scoring import assess_asset, classify_health, component_scores
 from grid_reliability.common import ConfigurationError
+from grid_reliability.common.lineage import EXIT_UPSTREAM_BLOCKED
 from grid_reliability.data_generation.config import load_generation_config
 from grid_reliability.data_generation.pipeline import generate_datasets
 from grid_reliability.ingestion.config import load_ingestion_config
@@ -146,7 +147,10 @@ def test_cli_success_filter_and_missing_input_failure(
         main(["--config", str(config_path), "--asset-type", "feeder", "--run-id", "feeders"]) == 0
     )
 
-    assert main(["--config", str(config_path), "--interim-root", "data/not-present"]) == 3
+    assert (
+        main(["--config", str(config_path), "--interim-root", "data/not-present"])
+        == EXIT_UPSTREAM_BLOCKED
+    )
 
 
 def _workspace(tmp_path: Path) -> Path:
@@ -181,7 +185,7 @@ def _write_ingestion_config(workspace: Path) -> Path:
     path.write_text(
         "\n".join(
             [
-                "profile: test",
+                "profile: ci",
                 "source_root: data/raw",
                 "interim_root: data/interim",
                 "quarantine_root: data/quarantine",
@@ -227,11 +231,9 @@ def _write_asset_health_config(workspace: Path, **overrides: object) -> Path:
         "lookback_days_outages": 365,
         "health_score_direction": "higher_is_better",
         "health_band_thresholds": {"critical_max": 35, "degraded_max": 55, "watch_max": 75},
-        "priority_thresholds": {"p1_max": 35, "p2_max": 55, "p3_max": 75},
         "component_weights": _weights(),
         "missing_data_policy": "neutral",
         "criticality_mapping": {"tier_1": 3, "tier_2": 2, "tier_3": 1},
-        "status_mapping": {"active": 0, "standby": 1, "maintenance": 2, "retired": 3},
         "schema_version": "5.0.0",
         "run_id_strategy": "deterministic",
         "max_reason_codes": 5,

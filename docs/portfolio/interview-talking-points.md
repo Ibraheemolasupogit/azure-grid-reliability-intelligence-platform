@@ -2,13 +2,13 @@
 
 ## 60-Second Explanation
 
-This is a local-first Azure-mapped grid reliability platform. It uses synthetic grid telemetry to demonstrate the full path from governed ingestion to validated interim data, forecasting, asset health, outage risk, reliability KPIs, monitoring, grounded assistant responses, and Power BI-ready outputs. The Azure side is documented as a blueprint with Bicep and architecture guidance only; no cloud resources or dashboards are deployed.
+This is a local-first Azure-mapped grid reliability platform. It uses synthetic grid telemetry to demonstrate the full path from governed ingestion to validated interim data, forecasting, asset health, outage risk, reliability KPIs, monitoring, a contained assistant, and Power BI-ready outputs. The Azure side is documented as a blueprint with Bicep and architecture guidance only; no cloud resources or dashboards are deployed.
 
 ## 2-Minute Explanation
 
 The project is built around evidence flow. Synthetic sources represent smart meters, substations, weather, assets, maintenance, and outages. Ingestion validates manifests, schemas, quality rules, relationships, and record counts before writing validated interim data. Analytics then consume only that governed layer.
 
-Forecasting, asset health, outage prediction, and reliability analytics each produce outputs, metrics, manifests, and reports. Monitoring reviews those artifacts for pipeline, data, model, and analytical health. The assistant retrieves from approved repository evidence and produces grounded, cited, deterministic responses. Reporting turns governed outputs into Power BI-ready tables, relationships, DAX text, and page specifications.
+Forecasting, asset health, outage prediction, and reliability analytics each produce outputs, metrics, manifests, and reports. Monitoring reviews those artifacts for pipeline, data, model, and analytical health. The assistant quotes approved evidence for an allow-list of requests; its responses are cited but not verified, and it is not operationally validated. Reporting turns governed outputs into Power BI-ready tables, relationships, DAX text, and page specifications.
 
 The Azure blueprint maps those local patterns to services such as Event Hubs, ADLS Gen2, Azure Data Explorer, Azure Machine Learning, Azure AI Foundry, Azure AI Search, Azure Monitor, Purview, Power BI, and Fabric. It is deliberately not deployed.
 

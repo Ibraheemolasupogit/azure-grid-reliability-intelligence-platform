@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+from support import publish_stage
 
 from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.monitoring.checks import (
@@ -124,6 +125,7 @@ def test_data_freshness_volume_quality_schema_and_drift(tmp_path: Path) -> None:
     assert any(row.reason_code == "NON_BREAKING_SCHEMA_DRIFT" for row in schema)
 
     _write_distribution_pair(tmp_path)
+    publish_stage(tmp_path, "asset_health", run_id="asset-health-ci")
     drift = distribution_drift_records(tmp_path, config)
     assert any(row.reason_code == "NUMERIC_DISTRIBUTION_DRIFT" for row in drift)
     assert any(row.reason_code == "CATEGORICAL_DISTRIBUTION_DRIFT" for row in drift)
@@ -218,16 +220,15 @@ maximum_expected_records:
 quality_error_rate_threshold: 0.01
 quality_warning_rate_threshold: 0.1
 schema_drift_policy: warn
-distribution_drift_method: standardised_mean_difference
-distribution_drift_threshold: 0.2
+distribution_drift_method: absolute_mean_shift
+numeric_drift_threshold: 15.0
+categorical_drift_threshold: 0.2
 forecast_mae_threshold: 10.0
-forecast_wape_threshold: 0.5
+forecast_wape_threshold_percent: 50.0
 forecast_bias_threshold: 10.0
 outage_precision_threshold: 0.2
 outage_recall_threshold: 0.2
 outage_brier_threshold: 0.4
-asset_health_distribution_threshold: 5.0
-reliability_distribution_threshold: 5.0
 alert_severity_mapping:
   DATA_VERY_STALE: HIGH
 alert_suppression_rules:
@@ -306,6 +307,13 @@ def _write_ingestion_run(
     }
     _write_json(root / "metrics.json", metrics)
     _write_json(root / "ingestion_manifest.json", manifest)
+    publish_stage(
+        tmp_path,
+        "ingestion",
+        run_id="local-ci",
+        succeeded=status.startswith("PASSED"),
+        stage_status=status,
+    )
 
 
 def _write_forecast_run(tmp_path: Path) -> None:
@@ -334,6 +342,7 @@ def _write_forecast_run(tmp_path: Path) -> None:
     }
     _write_json(root / "metrics.json", metrics)
     _write_json(root / "forecast_manifest.json", manifest)
+    publish_stage(tmp_path, "forecasting", run_id="forecast-ci")
 
 
 def _write_interim_dataset(tmp_path: Path, dataset: str, rows: list[dict[str, object]]) -> None:

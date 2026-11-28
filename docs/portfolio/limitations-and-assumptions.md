@@ -15,7 +15,8 @@
 
 ## Assistant
 
-- The assistant is retrieval-grounded over approved repository-local evidence.
+- The assistant is not operationally validated. It accepts only an allow-list of requests
+  and quotes evidence without verifying it. See [known limitations](../known-limitations.md).
 - Responses are deterministic and citation-oriented.
 - It cannot execute operations, dispatch crews, suppress alerts, call external APIs, or call Azure-hosted models.
 

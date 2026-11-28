@@ -1,7 +1,17 @@
 # Enterprise Expansion Roadmap
 
 Proposed expansion into an Enterprise Energy, Grid and Power Systems Intelligence Platform.
-This is a **proposal awaiting owner review**. Only E00 has been carried out.
+E00 is complete. E01 is implemented and awaiting owner review
+([record](enterprise/e01-trustworthy-local-baseline.md)). Later milestones remain proposals.
+
+## Owner decisions (recorded at E01 approval)
+
+- Original M1–M12 implementation and history are preserved; no repository rename yet.
+- Outage-prediction and asset-health rebuilds (E16) are **mandatory later**, and must not
+  block the primary forecasting and optimisation workflow.
+- Azure remains the primary cloud. Targeted GCP (E15) is a **mandatory later** objective,
+  subject to budget and explicit deployment approval. AWS remains optional.
+- Preferred future data strategy: public demand and weather data with simulated networks.
 
 The completed M1–M12 [roadmap](roadmap.md) and milestone records are preserved unchanged. E
 milestones are a new sequence that builds on them. Defect IDs refer to the
@@ -27,11 +37,11 @@ milestones are a new sequence that builds on them. Defect IDs refer to the
 | Mandatory: flagship core | E01–E08 | Required for the primary workflow |
 | Mandatory: platform | E09, E13 | Required to operate and show the flagship |
 | Mandatory: priority extensions | E10, E11, E12, E14 | Named owner priorities; start only after E08 |
-| Optional | E15, E16 and every "optional" bullet | Needs a separate owner decision |
+| Mandatory: later, non-blocking | E15, E16 | Required, but never a dependency of the flagship |
+| Optional | AWS and every "optional" bullet | Needs a separate owner decision |
 
-E14 is mandatory as a priority, but **each cloud authentication, what-if or deployment action
-still needs explicit owner approval**. Only a targeted GCP use case (E15) is proposed; because
-GCP is part of owner priority 10, the owner should confirm whether it stays optional.
+E14 and E15 are mandatory, but **each cloud authentication, what-if or deployment action
+still needs explicit owner approval**, and E15 is also subject to budget.
 
 ## 3. Dependency graph
 
@@ -67,7 +77,10 @@ Its probabilistic assessment cannot exit before E04.
 
 **Status: complete, awaiting owner review.** Documentation only.
 
-### E01: Trust baseline (recommended next)
+### E01: Trust baseline
+
+**Status: implemented, awaiting owner review.** The approved scope differs from the text
+below, which is the E00 proposal; see the [E01 record](enterprise/e01-trustworthy-local-baseline.md).
 
 **Objective:** make the existing local workflow hermetic, gated, runnable and honest, without
 adding any new capability.
@@ -120,8 +133,9 @@ milestone and record why.
 
 ### E02: Energy data foundation and contracts
 
-- **Depends:** E01. **Owner decisions:** data strategy (hybrid recommended), dependency set,
-  source licences.
+- **Depends:** E01. **Decided:** hybrid public and simulated data. **Owner decisions still
+  needed:** dependency set, source licences.
+- **Also carries:** daylight-saving handling (D-19).
 - **Mandatory:** versioned contracts with units, interval and sign conventions and
   valid/issued/available times; multi-year DST-correct demand and weather; forecast vintages
   or a declared substitute; solar and wind inputs; customer population source and physical
@@ -236,14 +250,14 @@ milestone and record why.
   deployment; smoke test; teardown.
 - **Optional:** test environment, private networking hardening, further services.
 
-### E15: Targeted GCP deployment (optional pending owner confirmation)
+### E15: Targeted GCP deployment (mandatory later; needs budget and approval)
 
 - **Depends:** E14 lessons. Needs one named use case, cost limit and teardown.
 
-### E16: Outage-risk and asset-health rebuild (optional)
+### E16: Outage-risk and asset-health rebuild (mandatory later, non-blocking)
 
 - **Depends:** E02 and E08. Needs event-rich data, as-of features, calibrated rare-event
-  evaluation and scenario-diverse asset conditions (D-14, rest of D-16, D-23). The existing
+  evaluation and scenario-diverse asset conditions (D-14, D-15, rest of D-16, D-23). The existing
   modules remain labelled as unvalidated demonstrations until then.
 
 ## 5. Coverage of owner priorities
@@ -261,22 +275,15 @@ milestone and record why.
 | 9. Operational dashboards | E13 |
 | 10. Azure and targeted GCP | E14, E15 |
 
-## 6. Decisions needed from the owner
+## 6. Decisions needed from the owner before E02
 
-Before E01:
-
-1. Approve E01 scope, including assistant containment (item 7).
-2. Confirm that outage and asset-health rebuilds are optional (E16).
-
-Before E02:
-
-3. Data strategy (hybrid recommended).
-4. Permission to add numerical, power-flow and optimisation dependencies.
-5. Geography, settlement resolution (30 or 60 minutes) and target network level.
-6. Whether GCP remains optional.
+1. Permission to add numerical, power-flow and optimisation dependencies.
+2. Public data sources and their licences.
+3. Geography, settlement resolution (30 or 60 minutes) and target network level.
+4. Whether default-profile reporting may exclude outage prediction while it stays blocked
+   until E16.
 
 ## 7. Recommended next bounded milestone
 
-**E01: Trust baseline.** It is small compared with any capability milestone, needs no new
-dependency or data decision, and removes the defects that would otherwise make later evidence
-unreliable. E01 has **not** been started.
+**E02: Energy data foundation and contracts**, after E01 review and a first successful run
+of the new CI workflow. E02 has **not** been started.

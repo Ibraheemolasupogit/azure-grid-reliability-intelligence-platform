@@ -52,6 +52,15 @@ def build_population(
     return sorted(records, key=lambda item: (item.entity.entity_type.value, item.entity.entity_id))
 
 
+def feeder_meter_counts(datasets: dict[str, list[dict[str, Any]]]) -> dict[str, int]:
+    """Observed meters per feeder, independent of the configured aggregation levels."""
+
+    meters: dict[str, set[str]] = {}
+    for row in datasets.get("smart_meter_events", []):
+        meters.setdefault(str(row["feeder_id"]), set()).add(str(row["meter_id"]))
+    return {feeder: len(values) for feeder, values in meters.items()}
+
+
 def _entities(
     inventory: list[dict[str, Any]],
     config: ReliabilityConfig,

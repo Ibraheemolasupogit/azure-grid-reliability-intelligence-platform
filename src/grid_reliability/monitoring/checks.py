@@ -13,6 +13,7 @@ from typing import Any
 
 import yaml
 
+from grid_reliability.common.lineage import UpstreamError, require_stage
 from grid_reliability.data_generation.writers import sha256_file
 from grid_reliability.monitoring.config import MonitoringConfig
 from grid_reliability.monitoring.discovery import duplicate_run_ids
@@ -261,7 +262,7 @@ def distribution_drift_records(
         ("reliability", "reliability_kpis.csv", "reliability_score", "reliability_band"),
     ]
     for component, filename, numeric_field, categorical_field in specs:
-        current_path = _latest_component_csv(project_root, config, component, filename)
+        current_path = _current_component_csv(project_root, config, component, filename)
         if current_path is None:
             rows.append(_drift_missing(component, numeric_field, "CURRENT_DISTRIBUTION_MISSING"))
             continue
@@ -286,7 +287,9 @@ def model_health_records(
 ) -> list[MonitoringRecord]:
     rows: list[MonitoringRecord] = []
     for run in runs:
-        if run.component_name == "forecasting":
+        if run.component_name in {"forecasting", "outage_prediction"} and _not_readable(run):
+            rows.append(_unavailable(run, "model_health", "model_metrics", NOT_CONSUMABLE))
+        elif run.component_name == "forecasting":
             rows.extend(_forecast_records(config, run))
         elif run.component_name == "outage_prediction":
             rows.extend(_outage_records(config, run))
@@ -298,11 +301,26 @@ def analytical_health_records(
 ) -> list[MonitoringRecord]:
     rows: list[MonitoringRecord] = []
     for run in runs:
-        if run.component_name == "asset_health":
+        if run.component_name in {"asset_health", "reliability"} and _not_readable(run):
+            # Missing counts must not default to zero and read as a healthy result.
+            rows.append(
+                _unavailable(run, "analytical_health", "analytical_metrics", NOT_CONSUMABLE)
+            )
+        elif run.component_name == "asset_health":
             rows.extend(_asset_health_records(config, run))
         elif run.component_name == "reliability":
             rows.extend(_reliability_records(config, run))
     return sorted_records(rows)
+
+
+NOT_CONSUMABLE = "RUN_NOT_CONSUMABLE"
+
+
+def _not_readable(run: ComponentRun) -> bool:
+    """A failed, blocked, stale or absent run whose metrics were deliberately not read."""
+
+    status = str(run.run_status)
+    return status.startswith("FAILED") and not run.manifest
 
 
 def evaluate_alerts(
@@ -498,7 +516,7 @@ def _forecast_records(config: MonitoringConfig, run: ComponentRun) -> list[Monit
                 "model_health",
                 "wape",
                 metric.get("wape"),
-                config.forecast_wape_threshold,
+                config.forecast_wape_threshold_percent,
                 "FORECAST_WAPE_HIGH",
             )
         )
@@ -860,12 +878,15 @@ def _contract_fields(contract: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {}
 
 
-def _latest_component_csv(
+def _current_component_csv(
     project_root: Path, config: MonitoringConfig, component: str, filename: str
 ) -> Path | None:
-    root = project_root / config.source_roots[component]
-    candidates = sorted(root.glob(f"*/{filename}")) if root.exists() else []
-    return candidates[-1] if candidates else None
+    try:
+        receipt = require_stage(project_root, component, config.profile)
+    except UpstreamError:
+        return None
+    path = project_root / config.source_roots[component] / receipt.run_id / filename
+    return path if path.is_file() else None
 
 
 def _baseline_rows(
@@ -898,7 +919,7 @@ def _numeric_drift_record(
     ):
         return _drift_missing(component, field, "INSUFFICIENT_SAMPLE_FOR_DRIFT")
     distance = abs(mean(current_clean) - mean(baseline_clean))
-    bad = distance > config.distribution_drift_threshold
+    bad = distance > config.numeric_drift_threshold
     return MonitoringRecord(
         component,
         "latest",
@@ -909,7 +930,7 @@ def _numeric_drift_record(
         round(distance, 6),
         "absolute_mean_shift",
         round(mean(baseline_clean), 6),
-        config.distribution_drift_threshold,
+        config.numeric_drift_threshold,
         HealthStatus.DEGRADED if bad else HealthStatus.HEALTHY,
         Severity.WARNING if bad else Severity.INFO,
         "NUMERIC_DISTRIBUTION_DRIFT" if bad else "NO_DISTRIBUTION_DRIFT",
@@ -929,7 +950,7 @@ def _categorical_drift_record(
     distance = _total_variation(
         [row.get(field, "") for row in current], [row.get(field, "") for row in baseline]
     )
-    bad = distance > config.distribution_drift_threshold
+    bad = distance > config.categorical_drift_threshold
     return MonitoringRecord(
         component,
         "latest",
@@ -940,7 +961,7 @@ def _categorical_drift_record(
         round(distance, 6),
         "total_variation_distance",
         None,
-        config.distribution_drift_threshold,
+        config.categorical_drift_threshold,
         HealthStatus.DEGRADED if bad else HealthStatus.HEALTHY,
         Severity.WARNING if bad else Severity.INFO,
         "CATEGORICAL_DISTRIBUTION_DRIFT" if bad else "NO_DISTRIBUTION_DRIFT",

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 
+from grid_reliability.common.config_checks import reject_unknown_keys, require_only
 from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.common.paths import resolve_project_root
 
@@ -131,6 +132,8 @@ def load_ingestion_config(
     if not path.is_absolute():
         path = root / path
     raw = _read_yaml(path)
+    reject_unknown_keys(raw, (item.name for item in fields(IngestionConfig)), "ingestion")
+    require_only(raw.get("timezone", "UTC"), "UTC", "timezone")
     if source_root is not None:
         raw["source_root"] = source_root
     if interim_root is not None:

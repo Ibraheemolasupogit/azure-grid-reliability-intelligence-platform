@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+from grid_reliability.common.lineage import RunReceipt, relative_name
 from grid_reliability.reporting.models import ReportingConfig, ReportingError, SourceFile
 
 SOURCE_PATTERNS: dict[str, dict[str, str]] = {
@@ -43,21 +44,35 @@ SOURCE_PATTERNS: dict[str, dict[str, str]] = {
 }
 
 
-def discover_reporting_sources(project_root: Path, config: ReportingConfig) -> list[SourceFile]:
-    """Discover supported generated source files with stable ordering."""
+def reporting_components(config: ReportingConfig) -> tuple[str, ...]:
+    """Components whose current runs this reporting configuration consumes."""
+
+    components = set(config.included_components)
+    if not config.include_monitoring_outputs:
+        components.discard("monitoring")
+    if not config.include_assistant_outputs:
+        components.discard("genai")
+    return tuple(sorted(components))
+
+
+def discover_reporting_sources(
+    project_root: Path, config: ReportingConfig, upstream: dict[str, RunReceipt]
+) -> list[SourceFile]:
+    """Discover files published by the current upstream runs, in stable order."""
 
     discovered: list[SourceFile] = []
-    required_components = set(config.included_components)
-    if not config.include_monitoring_outputs:
-        required_components.discard("monitoring")
-    if not config.include_assistant_outputs:
-        required_components.discard("genai")
+    required_components = set(reporting_components(config))
 
     for component in sorted(required_components | {"interim"}):
         patterns = SOURCE_PATTERNS.get(component, {})
         for kind, pattern in sorted(patterns.items()):
-            paths = sorted(project_root.glob(pattern))
-            if not paths and component != "interim":
+            receipt = upstream["ingestion" if component == "interim" else component]
+            paths = [
+                path
+                for path in sorted(project_root.glob(pattern))
+                if relative_name(project_root, path) in receipt.outputs
+            ]
+            if not paths:
                 raise ReportingError(f"Missing required reporting source: {component}:{kind}")
             for path in paths:
                 if path.is_symlink() or not path.is_file():

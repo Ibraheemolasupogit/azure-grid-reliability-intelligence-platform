@@ -1,8 +1,8 @@
-.PHONY: install format lint type-check test test-cov quality generate-data generate-data-ci ingest-data ingest-data-ci validate-data demo-ingestion-ci forecast-data forecast-data-ci forecast-demo assess-asset-health assess-asset-health-ci asset-health-demo predict-outages predict-outages-ci outage-prediction-demo calculate-reliability calculate-reliability-ci reliability-demo monitor-platform monitor-platform-ci monitoring-demo build-assistant-index run-assistant run-assistant-ci evaluate-assistant assistant-demo build-reporting-model build-reporting-model-ci validate-reporting-model reporting-demo validate-iac lint-bicep build-bicep verify-azure-blueprint portfolio-check azure-what-if clean-data clean-interim clean-quarantine clean-ingestion-reports clean-forecasting clean-model-artifacts clean-forecast-reports clean-asset-health clean-asset-health-reports clean-outage-prediction clean-outage-models clean-outage-reports clean-reliability clean-reliability-reports clean-monitoring clean-monitoring-reports clean-assistant clean-assistant-reports clean-reporting clean-reporting-reports clean
+.PHONY: verify-default-profile test-reverse verify-test-isolation verify-test-independence run-ci-profile run-local-profile verify-integrity-ci verify-integrity-local clean-run-state install format lint type-check test test-cov quality generate-data generate-data-ci ingest-data ingest-data-ci validate-data demo-ingestion-ci forecast-data forecast-data-ci forecast-demo assess-asset-health assess-asset-health-ci asset-health-demo predict-outages predict-outages-ci outage-prediction-demo calculate-reliability calculate-reliability-ci reliability-demo monitor-platform monitor-platform-ci monitoring-demo build-assistant-index run-assistant run-assistant-ci evaluate-assistant assistant-demo build-reporting-model build-reporting-model-ci validate-reporting-model reporting-demo validate-iac lint-bicep build-bicep verify-azure-blueprint portfolio-check azure-what-if clean-data clean-interim clean-quarantine clean-ingestion-reports clean-forecasting clean-model-artifacts clean-forecast-reports clean-asset-health clean-asset-health-reports clean-outage-prediction clean-outage-models clean-outage-reports clean-reliability clean-reliability-reports clean-monitoring clean-monitoring-reports clean-assistant clean-assistant-reports clean-reporting clean-reporting-reports clean
 
 install:
 	python3 -m pip install --upgrade pip
-	python3 -m pip install -e ".[dev]"
+	python3 -m pip install -c constraints.txt -e ".[dev]"
 
 format:
 	python3 -m ruff format .
@@ -22,6 +22,33 @@ test-cov:
 	python3 -m pytest --cov --cov-report=term-missing
 
 quality: lint type-check test-cov
+
+test-reverse:
+	python3 -m pytest --reverse-order
+
+verify-test-isolation:
+	python3 scripts/verify_test_isolation.py
+
+verify-test-independence:
+	python3 scripts/verify_test_independence.py
+
+run-ci-profile: generate-data-ci ingest-data-ci forecast-data-ci assess-asset-health-ci predict-outages-ci calculate-reliability-ci monitor-platform-ci run-assistant-ci build-reporting-model-ci
+
+run-local-profile: generate-data ingest-data forecast-data assess-asset-health predict-outages calculate-reliability monitor-platform run-assistant build-reporting-model
+
+verify-integrity-ci:
+	python3 scripts/verify_pipeline_integrity.py --profile ci
+
+verify-integrity-local:
+	python3 scripts/verify_pipeline_integrity.py --profile local
+
+# Runs the default profile and succeeds only if it blocks exactly where documented.
+# Success here does not mean the default profile completed.
+verify-default-profile:
+	python3 scripts/verify_default_profile.py
+
+clean-run-state:
+	rm -rf outputs/run_state
 
 generate-data:
 	python3 -m grid_reliability.data_generation.pipeline --config configs/synthetic_data.yaml
@@ -198,5 +225,5 @@ clean-reporting:
 clean-reporting-reports:
 	rm -rf reports/reporting
 
-clean:
+clean: clean-run-state
 	rm -rf .pytest_cache .ruff_cache .mypy_cache htmlcov .coverage coverage.xml build dist *.egg-info

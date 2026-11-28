@@ -28,10 +28,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
-      - name: Run blueprint tests
+      - name: Run static blueprint text checks (not compilation)
         run: make verify-azure-blueprint
 
-      - name: Static Bicep validation where tooling exists
+      # Fails, rather than passing silently, if Azure CLI is unavailable.
+      - name: Compile and lint main.bicep (parameter files are not compiled)
         run: make validate-iac
 
       - name: Confirm no deployment command is invoked

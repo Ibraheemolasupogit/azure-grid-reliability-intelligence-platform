@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from grid_reliability.common.config_checks import blocker_policy, reject_unknown_keys
 from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.reliability.models import AggregationLevel, PeriodFrequency
 
 SUPPORTED_POPULATION_METHODS = {"observed_smart_meters"}
-SUPPORTED_BENCHMARK_METHODS = {"peer_median", "system_median"}
+SUPPORTED_BENCHMARK_METHODS = {"peer_median"}
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,7 @@ class ReliabilityConfig:
     max_reason_codes: int
     entity_id: str | None = None
     profile: str = "default"
+    analytical_blocker_policy: str = "fail"
 
 
 def load_reliability_config(
@@ -66,6 +68,7 @@ def load_reliability_config(
     if not path.is_absolute():
         path = root / path
     raw = _read_yaml(path)
+    reject_unknown_keys(raw, (item.name for item in fields(ReliabilityConfig)), "reliability")
     if interim_root is not None:
         raw["interim_root"] = interim_root
     if output_root is not None:
@@ -120,7 +123,7 @@ def load_reliability_config(
         ),
         benchmark_scope=_choice(
             _string(raw, "benchmark_scope", "entity_type"),
-            {"entity_type", "system"},
+            {"entity_type"},
             "benchmark_scope",
         ),
         reliability_band_thresholds=_bands(raw),
@@ -134,6 +137,7 @@ def load_reliability_config(
         max_reason_codes=_positive_int(raw, "max_reason_codes", 5),
         entity_id=str(raw["entity_id"]) if raw.get("entity_id") not in (None, "") else None,
         profile=str(raw.get("profile", "default")),
+        analytical_blocker_policy=blocker_policy(raw),
     )
     _validate(config)
     return config

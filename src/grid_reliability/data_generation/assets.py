@@ -28,7 +28,11 @@ def _asset(
     config: SyntheticDataConfig,
 ) -> Record:
     commissioned = config.start_timestamp - timedelta(days=commissioned_days_ago)
-    last_inspection = config.start_timestamp - timedelta(days=rng.randint(20, 360))
+    # An asset cannot be inspected before it exists. Clamp after drawing so the
+    # random stream, and therefore every other generated value, is unchanged.
+    last_inspection = max(
+        commissioned, config.start_timestamp - timedelta(days=rng.randint(20, 360))
+    )
     return {
         "asset_id": asset_id,
         "asset_type": asset_type,

@@ -1,6 +1,12 @@
 # Azure Grid Reliability Intelligence Platform
 
-Grid Reliability Intelligence Platform is a local-first, Azure-mapped portfolio project for energy and critical infrastructure analytics. It demonstrates how synthetic grid telemetry can move through governed ingestion, validation, forecasting, asset-health analytics, outage-risk modelling, reliability KPI reporting, operational monitoring, retrieval-grounded assistance, Power BI-ready semantic outputs, and an Azure blueprint without using real grid data or deploying cloud resources.
+Grid Reliability Intelligence Platform is a local-first, Azure-mapped portfolio project for energy and critical infrastructure analytics. It demonstrates how synthetic grid telemetry can move through governed ingestion, validation, forecasting, asset-health analytics, outage-risk modelling, reliability KPI reporting, operational monitoring, a contained (unvalidated) assistant, Power BI-ready semantic outputs, and an Azure blueprint without using real grid data or deploying cloud resources.
+
+> **Trust notice.** An [independent audit](docs/audits/energy-platform-e00-baseline.md)
+> found that several analytical outputs are not valid. Read
+> [known limitations](docs/known-limitations.md) before using any result. Engineering
+> hardening is recorded in [E01](docs/milestones/enterprise/e01-trustworthy-local-baseline.md). The default local
+> profile is **blocked** by unresolved analytical defects and does not complete.
 
 The repository is complete through **Milestone 12: Portfolio Polish, Final QA, and Interview-Ready Documentation**.
 
@@ -26,7 +32,7 @@ flowchart LR
     assets --> monitoring
     outages --> monitoring
     reliability --> monitoring
-    monitoring --> assistant["Grounded assistant"]
+    monitoring --> assistant["Contained assistant (unvalidated)"]
     assistant --> reporting["Power BI-ready outputs"]
     reporting --> blueprint["Azure blueprint"]
 ```
@@ -40,10 +46,10 @@ See [docs/portfolio/architecture-walkthrough.md](docs/portfolio/architecture-wal
 3. Governed ingestion and data validation.
 4. Electricity demand forecasting.
 5. Asset health analytics.
-6. Leakage-safe outage prediction.
+6. Outage prediction (not validated).
 7. Grid reliability KPI analytics.
 8. Operational monitoring and data/model observability.
-9. Local retrieval-grounded Grid Operations Assistant.
+9. Local Grid Operations Assistant (not operationally validated).
 10. Power BI-ready dashboard outputs and executive reporting.
 11. Azure reference architecture and deployment blueprint.
 12. Portfolio polish, final QA, and interview-ready documentation.
@@ -80,6 +86,12 @@ make quality
 The project uses synthetic data and local files only. Configuration starts in [configs/base.yaml](configs/base.yaml). Copy [.env.example](.env.example) only for local non-secret overrides.
 
 ## Full Local Demo
+
+Each stage runs only when its upstream runs are current and successful (exit code 6
+otherwise); see [run lineage and configuration](docs/operations/run-lineage-and-configuration.md).
+`make run-ci-profile verify-integrity-ci` runs and checks the CI profile, which tests
+pipeline mechanics only. The default profile stops at analytical blockers;
+`make verify-default-profile verify-integrity-local` checks that it stops where documented.
 
 ```bash
 make generate-data-ci
@@ -122,18 +134,23 @@ python3 -m ruff format --check .
 python3 -m mypy src
 python3 -m pytest
 python3 -m pytest --cov --cov-report=term-missing
+make test-reverse
+make verify-test-isolation
+make verify-test-independence
+make run-ci-profile verify-integrity-ci
 make verify-azure-blueprint
 make validate-iac
 make portfolio-check
 ```
 
-`make validate-iac` runs Azure CLI Bicep validation only when Azure CLI is already installed. CI does not log in to Azure and does not deploy anything.
+`make validate-iac` compiles and lints `main.bicep` and needs Azure CLI; without it the
+command exits 3 with `BICEP_VALIDATION_STATUS=SKIPPED_TOOL_UNAVAILABLE`. CI does not log in to Azure and does not deploy anything.
 
 ## Security And Governance
 
 - All datasets are synthetic and fictional.
 - Local pipelines operate on validated interim data and governed evidence.
-- The assistant is deterministic, retrieval-grounded, citation-producing, and limited to decision support.
+- The assistant is deterministic and not operationally validated. It accepts only an allow-list of requests, and its citations are not verified support.
 - Security documentation includes a STRIDE threat model, Azure control matrix, ADRs, identity guidance, network guidance, and data governance notes.
 - Runtime artifacts, caches, model files, reports, assistant indexes, coverage outputs, local environment files, and deployment artifacts are ignored by Git.
 

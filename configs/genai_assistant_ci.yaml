@@ -26,11 +26,10 @@ excluded_file_patterns:
   - "**/__pycache__/*"
   - "outputs/genai/*"
   - "reports/genai/*"
-index_root: outputs/genai/index
 output_root: outputs/genai
 report_root: reports/genai
 provider: deterministic_local
-retrieval_method: lexical_bm25
+retrieval_method: lexical_idf
 top_k: 6
 minimum_relevance_score: 0.05
 maximum_context_chunks: 5
@@ -38,7 +37,6 @@ maximum_context_characters: 6000
 chunk_size_characters: 1000
 chunk_overlap_characters: 100
 citation_required: true
-minimum_grounding_coverage: 0.3
 allowed_query_categories:
   - grid_status
   - forecast_summary
@@ -50,12 +48,6 @@ allowed_query_categories:
   - incident_investigation
   - executive_summary
   - methodology
-restricted_action_patterns:
-  - open breaker
-  - switch feeder
-  - override protection
-  - suppress alert
-  - dispatch crew
 safety_refusal_mode: refuse_and_redirect
 synthetic_data_disclaimer: "All evidence is fictional synthetic repository-local data."
 schema_version: 9.0.0

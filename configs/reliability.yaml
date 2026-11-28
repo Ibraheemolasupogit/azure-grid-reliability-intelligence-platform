@@ -37,3 +37,4 @@ minimum_data_completeness: 0.5
 schema_version: "7.0.0"
 run_id_strategy: timestamp
 max_reason_codes: 5
+analytical_blocker_policy: fail

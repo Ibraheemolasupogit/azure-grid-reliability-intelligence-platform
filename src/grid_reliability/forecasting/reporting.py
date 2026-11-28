@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from grid_reliability.common.validity import label_unvalidated
 from grid_reliability.forecasting.models import MetricResult, ModelSelection, SplitBoundaries
 
 
@@ -53,6 +54,10 @@ def write_reports(
     paths["executive_summary"].write_text(
         _executive_summary(target_name, target_unit, selection, metrics),
         encoding="utf-8",
+    )
+    label_unvalidated(
+        paths.values(),
+        "forecast skill is not demonstrated and prediction intervals are uncalibrated.",
     )
     return paths
 
@@ -111,7 +116,7 @@ def _evaluation_report(
             "",
             "- Forecasting uses fictional synthetic validated interim data only.",
             "- Day-ahead forecasts are not promised for short CI-profile history.",
-            "- Prediction intervals are empirical residual intervals, not calibrated guarantees.",
+            "- Prediction intervals are uncalibrated residual bands, not uncertainty.",
             "- No Azure Machine Learning resources or endpoints are deployed.",
         ]
     )
@@ -173,9 +178,8 @@ def _executive_summary(
         f"- Selected model: `{selection.selected_model}`\n"
         f"- Forecast target: `{target_name}` in `{target_unit}`\n"
         f"- Average selected-model test MAE: `{avg_mae:.6f}`\n"
-        "- Expected demand direction is available in the forecast CSV by comparing "
-        "forecast origins and predicted values.\n"
-        "- Higher uncertainty is indicated by wider prediction intervals.\n"
+        "- Only one-step-ahead forecasts are produced.\n"
+        "- Prediction intervals are uncalibrated and do not measure uncertainty.\n"
         "- Results are based on fictional synthetic data and do not represent a live grid.\n"
         "- No business savings, operational deployment, or Power BI dashboard is claimed.\n"
     )

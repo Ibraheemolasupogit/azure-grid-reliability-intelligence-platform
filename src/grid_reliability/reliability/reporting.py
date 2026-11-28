@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
+from grid_reliability.common.validity import label_unvalidated
 from grid_reliability.reliability.config import ReliabilityConfig
 from grid_reliability.reliability.models import ReasonDescription, ReliabilityResult
 
@@ -28,6 +29,10 @@ def write_reports(
     paths["trends"].write_text(_trend_report(), encoding="utf-8")
     paths["methodology"].write_text(_methodology(config), encoding="utf-8")
     paths["executive"].write_text(_executive(system_summary), encoding="utf-8")
+    label_unvalidated(
+        paths.values(),
+        "observed meters stand in for customers; ASAI is unresolved; KPIs may be withheld.",
+    )
     return paths
 
 

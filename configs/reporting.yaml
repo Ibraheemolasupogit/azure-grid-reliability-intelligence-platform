@@ -1,3 +1,4 @@
+profile: local
 source_roots:
   - data/interim
   - outputs/forecasting

@@ -20,6 +20,13 @@ from grid_reliability.asset_health.persistence import write_outputs
 from grid_reliability.asset_health.reporting import write_reports
 from grid_reliability.asset_health.scoring import assess_asset
 from grid_reliability.common.exceptions import ConfigurationError
+from grid_reliability.common.lineage import (
+    EXIT_UPSTREAM_BLOCKED,
+    UpstreamError,
+    finish_stage,
+    require_covered,
+    start_stage,
+)
 from grid_reliability.common.metadata import __version__
 from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.common.settings import load_settings
@@ -54,6 +61,19 @@ def run_asset_health(
     root = (project_root or resolve_project_root()).resolve()
     settings = load_settings(project_root=root)
     effective_run_id = build_run_id(config, run_id)
+    upstream = start_stage(
+        root,
+        "asset_health",
+        run_id=effective_run_id,
+        profile=config.profile,
+        requires=("ingestion",),
+    )
+    require_covered(
+        root,
+        upstream["ingestion"],
+        sorted((root / config.interim_root).glob("*.jsonl"))
+        or [config.interim_root / "asset_inventory.jsonl"],
+    )
     datasets, input_checksums, missing_optional = load_inputs(root / config.interim_root, config)
     assets, excluded_assets = eligible_assets(datasets["asset_inventory"], config)
     results = [
@@ -76,6 +96,15 @@ def run_asset_health(
         output_root, effective_run_id, results, fleet_summary, metrics, manifest
     )
     report_paths = write_reports(report_root, effective_run_id, results, config, metrics)
+    finish_stage(
+        root,
+        "asset_health",
+        run_id=effective_run_id,
+        profile=config.profile,
+        upstream=upstream,
+        outputs=[*output_paths.values(), *report_paths.values()],
+        limitations=("ASSET_HEALTH_HEURISTIC_UNVALIDATED",),
+    )
     return AssetHealthPipelineResult(
         run_id=effective_run_id,
         score_path=output_paths["asset_health_scores"],
@@ -200,7 +229,6 @@ def _manifest(
         "component_weights": config.component_weights,
         "thresholds": {
             "health_bands": config.health_band_thresholds,
-            "priorities": config.priority_thresholds,
         },
         "asset_counts": {
             "eligible_assets": metrics["eligible_assets"],
@@ -281,6 +309,9 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigurationError as exc:
         parser.error(str(exc))
         return 2
+    except UpstreamError as exc:
+        print(json.dumps({"run_status": "BLOCKED_UPSTREAM", "error": str(exc)}))
+        return EXIT_UPSTREAM_BLOCKED
     except AssetHealthError as exc:
         print(json.dumps({"run_status": "FAILED_ASSET_HEALTH_INPUT", "error": str(exc)}))
         return 3

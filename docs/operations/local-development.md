@@ -14,6 +14,8 @@ source .venv/bin/activate
 make install
 ```
 
+`make install` pins the existing dependencies with `constraints.txt`.
+
 ## Quality Checks
 
 ```bash
@@ -23,6 +25,8 @@ make quality
 This runs Ruff, Ruff format check, mypy, and pytest with coverage.
 
 ## Configuration
+
+See [run lineage and configuration](run-lineage-and-configuration.md).
 
 Base settings live in `configs/base.yaml`. Local non-secret overrides may be set through environment variables shown in `.env.example`.
 

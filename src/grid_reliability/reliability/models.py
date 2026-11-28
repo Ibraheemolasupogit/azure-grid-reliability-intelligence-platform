@@ -136,6 +136,9 @@ ReasonDescription: dict[str, str] = {
     "INSUFFICIENT_POPULATION_DATA": "Population denominator is unavailable or below minimum.",
     "INSUFFICIENT_OUTAGE_HISTORY": "No outage events are available for comparison.",
     "LOW_DATA_COMPLETENESS": "Population or optional evidence is incomplete.",
+    "IMPLAUSIBLE_CUSTOMER_COUNT": (
+        "An outage interrupts more customers than its feeder serves; KPIs are withheld."
+    ),
 }
 
 

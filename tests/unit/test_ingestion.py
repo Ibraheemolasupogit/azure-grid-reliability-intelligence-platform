@@ -219,7 +219,9 @@ def test_pipeline_writes_interim_reports_and_warning_status(tmp_path: Path) -> N
     assert result.quality_report_path.exists()
 
 
-def test_pipeline_quarantines_invalid_relationship_and_cli_exits_nonzero(tmp_path: Path) -> None:
+def test_pipeline_quarantines_invalid_relationship_and_cli_exits_nonzero(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     workspace = _workspace(tmp_path)
     _generate_sources(workspace)
     smart_path = workspace / "data/raw/smart_meter_events.jsonl"
@@ -252,7 +254,10 @@ def test_pipeline_quarantines_invalid_relationship_and_cli_exits_nonzero(tmp_pat
     quarantine_file = workspace / "data/quarantine/invalid/smart_meter_events.jsonl"
     assert quarantine_file.exists()
     assert "FOREIGN_KEY_NOT_FOUND" in quarantine_file.read_text(encoding="utf-8")
+    monkeypatch.chdir(workspace)
     assert main(["--config", str(config_path), "--run-id", "cli-invalid"]) == 1
+    cli_quarantine = workspace / "data/quarantine/cli-invalid/smart_meter_events.jsonl"
+    assert "MTR-NOTIN-001-01-001" in cli_quarantine.read_text(encoding="utf-8")
 
 
 def test_issue_code_taxonomy_is_documented() -> None:

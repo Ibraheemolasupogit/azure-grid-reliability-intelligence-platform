@@ -8,6 +8,7 @@ from typing import cast
 
 from grid_reliability.asset_health.config import AssetHealthConfig
 from grid_reliability.asset_health.models import AssetHealthResult, ReasonDescription
+from grid_reliability.common.validity import label_unvalidated
 
 
 def write_reports(
@@ -31,6 +32,7 @@ def write_reports(
     paths["executive_asset_health_summary"].write_text(
         _executive_summary(results, metrics), encoding="utf-8"
     )
+    label_unvalidated(paths.values(), "asset-health scores are an unvalidated heuristic.")
     return paths
 
 

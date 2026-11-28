@@ -1,6 +1,6 @@
 # Data Flow
 
-Milestones 3 through 11 implement local governed movement from raw synthetic source files into interim and quarantine zones, then forecasting, asset-health analytics, outage prediction, reliability KPI analytics, operational monitoring, retrieval-grounded assistant responses, Power BI-ready reporting outputs, and a deployment-free Azure reference blueprint over governed runtime evidence.
+Milestones 3 through 11 implement local governed movement from raw synthetic source files into interim and quarantine zones, then forecasting, asset-health analytics, outage prediction, reliability KPI analytics, operational monitoring, contained assistant responses, Power BI-ready reporting outputs, and a deployment-free Azure reference blueprint over governed runtime evidence.
 
 ```mermaid
 flowchart LR

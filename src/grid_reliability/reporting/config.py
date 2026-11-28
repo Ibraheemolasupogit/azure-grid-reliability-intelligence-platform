@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import fields
 from datetime import date
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 
+from grid_reliability.common.config_checks import reject_unknown_keys, require_only
 from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.reporting.models import ReportingConfig
 
@@ -60,6 +62,17 @@ def load_reporting_config(path: Path, *, project_root: Path | None = None) -> Re
 
     root = project_root or Path.cwd()
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    reject_unknown_keys(raw, (item.name for item in fields(ReportingConfig)), "reporting")
+    require_only(raw.get("reporting_timezone", "UTC"), "UTC", "reporting_timezone")
+    require_only(float(raw.get("minimum_data_completeness", 0.0)), 0.0, "minimum_data_completeness")
+    require_only(
+        set(raw.get("fact_grains", SUPPORTED_FACT_GRAINS)), SUPPORTED_FACT_GRAINS, "fact_grains"
+    )
+    require_only(
+        set(raw.get("dimension_inclusion", SUPPORTED_DIMENSIONS)),
+        SUPPORTED_DIMENSIONS,
+        "dimension_inclusion",
+    )
     source_roots = tuple(_safe_path(item, "source_roots") for item in raw.get("source_roots", ()))
     if not source_roots:
         raise ConfigurationError("source_roots must contain at least one path.")
@@ -127,6 +140,7 @@ def load_reporting_config(path: Path, *, project_root: Path | None = None) -> Re
         include_monitoring_outputs=bool(raw.get("include_monitoring_outputs", True)),
         dashboard_pages=pages,
         export_format=export_format,
+        profile=str(raw.get("profile", "local")),
     )
 
 

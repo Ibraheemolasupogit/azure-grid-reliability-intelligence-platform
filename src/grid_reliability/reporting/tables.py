@@ -6,9 +6,15 @@ import hashlib
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, time, timedelta
 
+from grid_reliability.reporting.aggregation import (
+    VALID,
+    WITHHELD,
+    reconciliation_failures,
+)
 from grid_reliability.reporting.models import (
     RelationshipDefinition,
     ReportingConfig,
+    ReportingError,
     ReportingTables,
     SourceData,
     ValidationResult,
@@ -116,6 +122,8 @@ def validate_reporting_tables(tables: ReportingTables) -> ValidationResult:
                 f"{relationship.from_table}->{relationship.to_table} is not single direction."
             )
 
+    failures.extend(reconciliation_failures(tables.facts.get("fact_reliability_kpi", [])))
+
     if orphan_count:
         failures.append(f"Detected {orphan_count} orphan foreign key value(s).")
     return ValidationResult(
@@ -161,18 +169,18 @@ class _Context:
 
     def dim_substations(self) -> list[dict[str, object]]:
         members: dict[str, dict[str, object]] = {}
-        for row in self.assets:
-            substation_id = str(row.get("substation_id") or "")
-            if substation_id:
-                members[substation_id] = {
-                    "substation_key": stable_key("SUB", substation_id),
-                    "substation_id": substation_id,
-                    "grid_region": row.get("grid_region", UNKNOWN),
-                    "region_key": stable_key("REG", row.get("grid_region")),
-                    "asset_id": row.get("asset_id", ""),
-                    "operational_status": row.get("operational_status", UNKNOWN),
-                    "criticality_tier": row.get("criticality_tier", UNKNOWN),
-                }
+        for substation_id, row, own in _hierarchy_members(
+            self.assets, "substation_id", "primary_substation"
+        ):
+            members[substation_id] = {
+                "substation_key": stable_key("SUB", substation_id),
+                "substation_id": substation_id,
+                "grid_region": row.get("grid_region", UNKNOWN),
+                "region_key": stable_key("REG", row.get("grid_region")),
+                "asset_id": own.get("asset_id", ""),
+                "operational_status": own.get("operational_status", UNKNOWN),
+                "criticality_tier": own.get("criticality_tier", UNKNOWN),
+            }
         return [
             _unknown_row("substation_key", "substation_id"),
             *_sorted_rows(members.values(), "substation_id"),
@@ -180,19 +188,17 @@ class _Context:
 
     def dim_feeders(self) -> list[dict[str, object]]:
         members: dict[str, dict[str, object]] = {}
-        for row in self.assets:
-            feeder_id = str(row.get("feeder_id") or "")
-            if feeder_id:
-                members[feeder_id] = {
-                    "feeder_key": stable_key("FDR", feeder_id),
-                    "feeder_id": feeder_id,
-                    "substation_id": row.get("substation_id", UNKNOWN),
-                    "substation_key": stable_key("SUB", row.get("substation_id")),
-                    "grid_region": row.get("grid_region", UNKNOWN),
-                    "region_key": stable_key("REG", row.get("grid_region")),
-                    "rated_capacity": row.get("rated_capacity", ""),
-                    "operational_status": row.get("operational_status", UNKNOWN),
-                }
+        for feeder_id, row, own in _hierarchy_members(self.assets, "feeder_id", "feeder"):
+            members[feeder_id] = {
+                "feeder_key": stable_key("FDR", feeder_id),
+                "feeder_id": feeder_id,
+                "substation_id": row.get("substation_id", UNKNOWN),
+                "substation_key": stable_key("SUB", row.get("substation_id")),
+                "grid_region": row.get("grid_region", UNKNOWN),
+                "region_key": stable_key("REG", row.get("grid_region")),
+                "rated_capacity": own.get("rated_capacity", ""),
+                "operational_status": own.get("operational_status", UNKNOWN),
+            }
         return [
             _unknown_row("feeder_key", "feeder_id"),
             *_sorted_rows(members.values(), "feeder_id"),
@@ -268,7 +274,10 @@ class _Context:
                     "run_key": stable_key("RUN", component, source_run_id),
                     "component_name": component,
                     "source_run_id": source_run_id,
-                    "run_status": "PASSED",
+                    "run_status": self.data.run_states.get(component, {}).get(
+                        "run_status", UNKNOWN
+                    ),
+                    "limitations": self.data.run_states.get(component, {}).get("limitations", ""),
                     "run_timestamp": manifest.get("assessment_timestamp")
                     or manifest.get("monitoring_timestamp")
                     or manifest.get("query_timestamp")
@@ -321,9 +330,13 @@ class _Context:
                     "forecast_fact_id": stable_key(
                         "FF",
                         source.get("forecast_run_id"),
+                        source.get("entity_type"),
                         source.get("entity_id"),
                         timestamp,
+                        source.get("forecast_horizon_intervals"),
+                        source.get("target_name"),
                         source.get("model_name"),
+                        source.get("data_split"),
                     ),
                     "run_key": stable_key("RUN", "forecasting", source.get("forecast_run_id")),
                     "model_key": stable_key(
@@ -409,6 +422,7 @@ class _Context:
                     "outage_risk_fact_id": stable_key(
                         "ORF",
                         source.get("outage_prediction_run_id"),
+                        source.get("entity_type"),
                         source.get("entity_id"),
                         timestamp,
                         source.get("model_name"),
@@ -466,6 +480,7 @@ class _Context:
                     "region_key": stable_key("REG", source.get("grid_region")),
                     "substation_key": stable_key("SUB", source.get("substation_id")),
                     "feeder_key": stable_key("FDR", source.get("feeder_id")),
+                    "kpi_validity": VALID if source.get("saifi", "") != "" else WITHHELD,
                     **{
                         name: source.get(name, "")
                         for name in (
@@ -499,6 +514,8 @@ class _Context:
                     "MCF",
                     row.get("monitoring_run_id"),
                     row.get("component_name"),
+                    row.get("source_run_id"),
+                    row.get("monitor_type"),
                     row.get("scope_type"),
                     row.get("scope_id"),
                     row.get("metric_name"),
@@ -675,6 +692,29 @@ class _Context:
                         }
                     )
         return _sorted_rows(rows, "bridge_response_citation_id")
+
+
+def _hierarchy_members(
+    assets: Sequence[Mapping[str, object]], id_column: str, owning_type: str
+) -> list[tuple[str, Mapping[str, object], Mapping[str, object]]]:
+    """Return each hierarchy ID, a member row, and the asset that represents it.
+
+    Attributes such as rating come only from the representing asset. If it is absent
+    they stay unknown rather than being borrowed from another asset.
+    """
+
+    members: dict[str, Mapping[str, object]] = {}
+    owners: dict[str, Mapping[str, object]] = {}
+    for row in sorted(assets, key=lambda item: str(item.get("asset_id", ""))):
+        identifier = str(row.get(id_column) or "")
+        if not identifier:
+            continue
+        members.setdefault(identifier, row)
+        if row.get("asset_type") == owning_type:
+            if identifier in owners:
+                raise ReportingError(f"Multiple {owning_type} assets for {identifier}.")
+            owners[identifier] = row
+    return [(key, row, owners.get(key, {})) for key, row in sorted(members.items())]
 
 
 def _dim_date(config: ReportingConfig) -> list[dict[str, object]]:
@@ -1020,10 +1060,10 @@ def kpi_catalogue() -> list[dict[str, object]]:
             "Local schema comparison only.",
         ),
         (
-            "KPI_GROUNDED_RATE",
-            "Grounded Assistant Response Rate",
-            "Share of assistant responses grounded in evidence.",
-            "Grounded responses divided by responses.",
+            "KPI_UNVERIFIED_RATE",
+            "Unverified Assistant Response Rate",
+            "Share of assistant responses that quote evidence without verifying it.",
+            "RETRIEVED_UNVERIFIED responses divided by responses.",
             "fact_assistant_response",
             "response_status",
             "non-additive",
@@ -1036,7 +1076,7 @@ def kpi_catalogue() -> list[dict[str, object]]:
         (
             "KPI_CITATION_COVERAGE",
             "Citation Coverage",
-            "Average cited evidence coverage.",
+            "Verified citation coverage; zero until claims are verified.",
             "AVERAGE citation_coverage at response grain.",
             "fact_assistant_response",
             "citation_coverage",

@@ -8,7 +8,7 @@ Target users include data engineers, analytics engineers, ML engineers, reliabil
 
 The critical-infrastructure context is intentionally cautious. Outputs support review and prioritisation, but they do not control grid equipment, dispatch crews, suppress alerts, certify regulatory reporting, or replace operator judgement.
 
-The local implementation covers synthetic data generation, governed ingestion, validated interim data, demand forecasting, asset-health scoring, outage-risk classification, reliability KPIs, monitoring, grounded assistant responses, and Power BI-ready semantic outputs.
+The local implementation covers synthetic data generation, governed ingestion, validated interim data, demand forecasting, asset-health scoring, outage-risk classification, reliability KPIs, monitoring, a contained (unvalidated) assistant, and Power BI-ready semantic outputs.
 
 The Azure mapping is a blueprint only. Documentation and Bicep templates describe how the local patterns could map to Event Hubs, ADLS Gen2, Azure Data Explorer, Azure Machine Learning, Azure AI Foundry, Azure AI Search, Azure Monitor, Microsoft Purview, Power BI, and Microsoft Fabric. No Azure resources are deployed.
 
@@ -22,6 +22,6 @@ The Azure mapping is a blueprint only. Documentation and Bicep templates describ
 - Leakage-safe outage-risk prediction over synthetic future labels.
 - Reliability KPI analytics with documented denominator assumptions.
 - Local monitoring for pipeline health, data health, model health, drift, and alerts.
-- Retrieval-grounded assistant responses over repository-local evidence.
+- An allow-listed, unvalidated assistant that quotes repository-local evidence.
 - Power BI-ready dimensions, facts, bridge tables, DAX text, KPI catalogue, and page specifications.
 - Blueprint-only Azure architecture, security controls, threat model, ADRs, and IaC validation.

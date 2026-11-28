@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import argparse
 import random
-from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from grid_reliability.common.clock import utc_now
 from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.common.metadata import __version__
 from grid_reliability.common.paths import resolve_project_root
@@ -166,7 +166,7 @@ def generate_datasets(
             CSV_FIELDS["outage_history"],
         ),
     }
-    generated_at = datetime.now(tz=ZoneInfo(config.timezone))
+    generated_at = utc_now().astimezone(ZoneInfo(config.timezone))
     manifest = write_manifest(
         output_root / "_manifest.json",
         config=config,

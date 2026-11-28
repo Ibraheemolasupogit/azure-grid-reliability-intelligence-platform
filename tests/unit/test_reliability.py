@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from grid_reliability.common import ConfigurationError
+from grid_reliability.common.lineage import EXIT_UPSTREAM_BLOCKED
 from grid_reliability.data_generation.config import load_generation_config
 from grid_reliability.data_generation.pipeline import generate_datasets
 from grid_reliability.ingestion.config import load_ingestion_config
@@ -123,9 +124,14 @@ def test_pipeline_writes_outputs_metrics_manifest_and_reports(tmp_path: Path) ->
     assert result.report_paths["performance"].exists()
     summary = result.system_summary
     assert summary["total_outages"] == 2
-    assert summary["system_saifi"] == pytest.approx(20.1666666667)
+    # Each fixture outage interrupts over 100 customers on a 3-meter feeder.
+    assert summary["system_saifi"] is None
+    assert summary["system_saidi_minutes"] is None
+    assert summary["system_asai"] is None
     metrics = json.loads(result.metrics_path.read_text(encoding="utf-8"))
-    assert metrics["counts_by_reliability_band"] == {"WEAK": 6}
+    assert metrics["counts_by_reliability_band"] == {"INSUFFICIENT_DATA": 6}
+    assert metrics["entities_with_withheld_kpis"] == 6
+    assert len(metrics["implausible_outage_ids"]) == 2
 
 
 def test_cli_success_filter_and_missing_input_failure(
@@ -152,7 +158,10 @@ def test_cli_success_filter_and_missing_input_failure(
         )
         == 0
     )
-    assert main(["--config", str(config_path), "--interim-root", "data/not-present"]) == 3
+    assert (
+        main(["--config", str(config_path), "--interim-root", "data/not-present"])
+        == EXIT_UPSTREAM_BLOCKED
+    )
 
 
 def _workspace(tmp_path: Path) -> Path:
@@ -187,7 +196,7 @@ def _write_ingestion_config(workspace: Path) -> Path:
     path.write_text(
         "\n".join(
             [
-                "profile: test",
+                "profile: ci",
                 "source_root: data/raw",
                 "interim_root: data/interim",
                 "quarantine_root: data/quarantine",
@@ -214,6 +223,7 @@ def _write_ingestion_config(workspace: Path) -> Path:
 def _write_reliability_config(workspace: Path, **overrides: object) -> Path:
     values = {
         "profile": "ci",
+        "analytical_blocker_policy": "withhold",
         "interim_root": "data/interim",
         "output_root": "outputs/reliability",
         "report_root": "reports/reliability",

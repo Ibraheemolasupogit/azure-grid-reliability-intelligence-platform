@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from support import publish_stage
 
 from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.reporting.config import load_reporting_config
@@ -84,6 +85,7 @@ def _write_config(tmp_path: Path) -> Path:
     path = tmp_path / "reporting.yaml"
     path.write_text(
         """
+profile: ci
 source_roots:
   - data/interim
   - outputs/forecasting
@@ -262,6 +264,16 @@ def _write_sources(tmp_path: Path) -> None:
         tmp_path / "outputs/genai/assistant-ci/assistant_manifest.json",
         {"assistant_run_id": "assistant-ci"},
     )
+    for stage, run_id in (
+        ("ingestion", "local-ci"),
+        ("forecasting", "forecast-ci"),
+        ("asset_health", "asset-health-ci"),
+        ("outage_prediction", "outage-prediction-ci"),
+        ("reliability", "reliability-ci"),
+        ("monitoring", "monitoring-ci"),
+        ("genai", "assistant-ci"),
+    ):
+        publish_stage(tmp_path, stage, run_id=run_id)
 
 
 def _write_csv(path: Path, text: str) -> None:

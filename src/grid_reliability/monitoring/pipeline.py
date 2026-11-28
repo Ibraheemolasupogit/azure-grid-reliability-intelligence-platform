@@ -9,6 +9,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from grid_reliability.common.exceptions import ConfigurationError
+from grid_reliability.common.lineage import (
+    PIPELINE_STAGES,
+    RunReceipt,
+    UpstreamError,
+    finish_stage,
+    require_stage,
+    start_stage,
+)
 from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.common.settings import load_settings
 from grid_reliability.data_generation.writers import sha256_file
@@ -68,6 +76,8 @@ def run_monitoring(
     settings = load_settings(project_root=root)
     effective_run_id = build_run_id(config, run_id)
     timestamp = config.monitoring_timestamp.isoformat().replace("+00:00", "Z")
+    start_stage(root, "monitoring", run_id=effective_run_id, profile=config.profile)
+    upstream, unavailable = _observed_stages(root, config)
     runs = discover_component_runs(root, config)
     records = {
         "pipeline_health": pipeline_health_records(root, config, runs),
@@ -117,9 +127,36 @@ def run_monitoring(
         alerts=alerts,
         metrics=metrics,
     )
+    finish_stage(
+        root,
+        "monitoring",
+        run_id=effective_run_id,
+        profile=config.profile,
+        upstream=upstream,
+        unavailable_upstream=unavailable,
+        outputs=[*output_paths.values(), *report_paths.values()],
+        limitations=() if config.baseline_root else ("DRIFT_BASELINE_MISSING",),
+    )
     return MonitoringPipelineResult(
         effective_run_id, output_paths, report_paths, records, alerts, metrics
     )
+
+
+def _observed_stages(
+    root: Path, config: MonitoringConfig
+) -> tuple[dict[str, RunReceipt], list[str]]:
+    """Record what was healthy, and what was not, so later changes mark this run stale."""
+
+    consumable: dict[str, RunReceipt] = {}
+    unavailable: list[str] = []
+    for component in config.component_inclusion:
+        if component not in PIPELINE_STAGES:
+            continue
+        try:
+            consumable[component] = require_stage(root, component, config.profile)
+        except UpstreamError:
+            unavailable.append(component)
+    return consumable, unavailable
 
 
 def _source_run_ids(runs: list[ComponentRun]) -> dict[str, list[str]]:

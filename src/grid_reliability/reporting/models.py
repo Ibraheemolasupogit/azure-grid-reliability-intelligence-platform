@@ -31,6 +31,7 @@ class ReportingConfig:
     include_monitoring_outputs: bool
     dashboard_pages: tuple[str, ...]
     export_format: str
+    profile: str = "local"
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,7 @@ class SourceData:
     csv_tables: dict[str, list[dict[str, str]]] = field(default_factory=dict)
     json_docs: dict[str, dict[str, object]] = field(default_factory=dict)
     jsonl_tables: dict[str, list[dict[str, object]]] = field(default_factory=dict)
+    run_states: dict[str, dict[str, str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

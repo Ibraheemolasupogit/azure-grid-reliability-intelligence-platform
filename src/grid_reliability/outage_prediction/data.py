@@ -47,9 +47,30 @@ def load_inputs(
         if not records:
             raise OutagePredictionError(f"Required interim dataset is empty: {name}")
         _validate_schema(name, records)
-        datasets[name] = sorted(records, key=lambda item: json.dumps(item, sort_keys=True))
+        datasets[name] = sorted(records, key=_record_order)
         checksums[name] = sha256_file(path)
     return datasets, checksums
+
+
+ORDER_FIELDS = (
+    "event_timestamp",
+    "weather_timestamp",
+    "outage_start",
+    "scheduled_start",
+    "grid_region",
+    "feeder_id",
+    "meter_id",
+    "event_id",
+    "asset_id",
+    "maintenance_id",
+    "outage_id",
+)
+
+
+def _record_order(record: dict[str, Any]) -> tuple[str, ...]:
+    """Chronological order from data fields only, never from ingestion metadata."""
+
+    return tuple(str(record.get(name, "")) for name in ORDER_FIELDS)
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:

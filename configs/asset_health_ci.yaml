@@ -20,10 +20,6 @@ health_band_thresholds:
   critical_max: 35
   degraded_max: 55
   watch_max: 75
-priority_thresholds:
-  p1_max: 35
-  p2_max: 55
-  p3_max: 75
 component_weights:
   age: 0.18
   inspection: 0.17
@@ -36,11 +32,6 @@ criticality_mapping:
   tier_1: 3
   tier_2: 2
   tier_3: 1
-status_mapping:
-  active: 0
-  standby: 1
-  maintenance: 2
-  retired: 3
 schema_version: "5.0.0"
 run_id_strategy: deterministic
 max_reason_codes: 5

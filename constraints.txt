@@ -1,0 +1,20 @@
+# Exact versions of the project's existing dependencies, used by CI and recommended locally:
+#   python3 -m pip install -c constraints.txt -e ".[dev]"
+# Captured from the environment used to verify E01 (CPython 3.12). Not hash-locked.
+colorama==0.4.6
+coverage==7.14.3
+exceptiongroup==1.2.2
+iniconfig==2.3.0
+mypy==1.16.1
+mypy_extensions==1.1.0
+packaging==26.4
+pathspec==1.1.1
+pluggy==1.6.0
+Pygments==2.20.0
+pytest==8.4.1
+pytest-cov==5.0.0
+PyYAML==6.0.3
+ruff==0.16.4
+tomli==2.0.2
+types-PyYAML==6.0.12.20260518
+typing_extensions==4.15.0

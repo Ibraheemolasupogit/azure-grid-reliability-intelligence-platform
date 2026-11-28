@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - E01 trustworthy local baseline
+
+### Changed (breaking)
+
+- Pipeline stages require current, successful upstream run receipts and exit 6 when blocked.
+- Outage prediction and reliability exit 7 on unresolved analytical blockers, so the default
+  profile no longer completes. Only the CI profile may withhold results and continue.
+- `make validate-iac` exits 3, instead of 0, when Bicep cannot be compiled.
+- Forecasting accepts only one-step-ahead horizons; the default profile no longer forecasts 4 steps.
+- The assistant accepts only an allow-list of requests and never reports a response as grounded.
+- Unknown and unimplemented configuration settings are rejected; monitoring drift and WAPE
+  threshold keys were renamed.
+- Reliability KPIs are withheld when an outage interrupts more customers than its feeder serves.
+
+### Fixed
+
+- Tests no longer write into the repository or depend on execution order.
+- Monitoring no longer reports unreadable reliability or asset-health runs as healthy.
+- Default-profile ingestion and duplicate-key failures; reporting keys, feeder and substation dimensions,
+  referential closure after quarantine and reliability grain aggregation are corrected.
+
 ## [0.12.0] - 2026-07-06
 
 ### Added

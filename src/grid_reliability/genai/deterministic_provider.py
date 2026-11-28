@@ -9,6 +9,11 @@ from grid_reliability.genai.models import (
     ResponseStatus,
 )
 
+NOT_VALIDATED_NOTICE = (
+    "This deterministic assistant is not operationally validated; do not rely on it "
+    "for grid decisions."
+)
+
 
 class DeterministicLocalProvider:
     """Template-based provider that uses only retrieved chunks."""
@@ -20,22 +25,19 @@ class DeterministicLocalProvider:
             return _insufficient_response(request)
         citations = tuple(citation.citation_id for citation in request.citations)
         findings = _findings(request)
-        status = (
-            ResponseStatus.GROUNDED
-            if request.grounding.status == GroundingStatus.GROUNDED
-            else ResponseStatus.PARTIALLY_GROUNDED
-        )
         answer = (
-            f"Using governed repository evidence for `{request.classification.query_category}`, "
-            f"the assistant found {len(request.chunks)} relevant evidence chunk(s): "
-            f"{', '.join(citations) if citations else 'no citations available'}."
+            f"Unverified evidence extracts for `{request.classification.query_category}`: "
+            f"{len(request.chunks)} chunk(s) from the current run "
+            f"({', '.join(citations) if citations else 'no citations available'}). "
+            "No statement has been checked against the question."
         )
         return GenerationResult(
-            response_status=status,
+            response_status=ResponseStatus.RETRIEVED_UNVERIFIED,
             answer=answer,
             key_findings=findings,
             limitations=(
                 request.synthetic_data_disclaimer,
+                NOT_VALIDATED_NOTICE,
                 "Findings support human review only and are not live grid status.",
             ),
             recommended_human_review=(

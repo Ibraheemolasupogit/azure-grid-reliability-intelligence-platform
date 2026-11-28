@@ -77,7 +77,7 @@ def write_reporting_reports(
         paths["governance"],
         "# Data And Model Governance Summary\n\n"
         "Governance reporting combines pipeline statuses, data freshness, drift checks, model "
-        "health signals, local alert records, and assistant grounding metrics.\n\n"
+        "health signals, local alert records, and unverified assistant response counts.\n\n"
         f"- Component-run dimension rows: `{counts.get('dim_component_run', 0)}`\n"
         f"- Monitoring alert rows: `{counts.get('fact_monitoring_alert', 0)}`\n"
         f"- Assistant response rows: `{counts.get('fact_assistant_response', 0)}`\n",
@@ -125,37 +125,91 @@ def _write(path: Path, text: str) -> None:
 
 
 def _dax_definitions() -> str:
-    return """-- Local definitions only; not deployed to Power BI.
-Total Unplanned Outages = SUM('fact_reliability_kpi'[unplanned_outage_count])
-Average Health Score = AVERAGE('fact_asset_health'[health_score])
-Critical Asset Count = CALCULATE(DISTINCTCOUNT('dim_asset'[asset_key]), 'fact_asset_health'[health_band] = "CRITICAL")
-High Outage Risk Count = CALCULATE(COUNTROWS('fact_outage_risk'), 'fact_outage_risk'[risk_band] IN {"HIGH", "CRITICAL"})
-System SAIFI = DIVIDE(SUM('fact_reliability_kpi'[customer_interruptions]), SUM('fact_reliability_kpi'[population_denominator]))
-System SAIDI = DIVIDE(SUM('fact_reliability_kpi'[customer_interruption_minutes]), SUM('fact_reliability_kpi'[population_denominator]))
-System CAIDI = DIVIDE(SUM('fact_reliability_kpi'[customer_interruption_minutes]), SUM('fact_reliability_kpi'[customer_interruptions]))
-System ASAI = 1 - AVERAGE('fact_reliability_kpi'[asui])
-Active Warning Alerts = CALCULATE(COUNTROWS('fact_monitoring_alert'), 'fact_monitoring_alert'[severity] = "WARNING", 'fact_monitoring_alert'[suppressed] = "False")
-Active Critical Alerts = CALCULATE(COUNTROWS('fact_monitoring_alert'), 'fact_monitoring_alert'[severity] = "CRITICAL", 'fact_monitoring_alert'[suppressed] = "False")
-Forecast MAE = AVERAGEX('fact_demand_forecast', ABS('fact_demand_forecast'[actual_value] - 'fact_demand_forecast'[predicted_value]))
-Forecast Bias = AVERAGEX('fact_demand_forecast', 'fact_demand_forecast'[predicted_value] - 'fact_demand_forecast'[actual_value])
-Grounded Response Rate = DIVIDE(CALCULATE(COUNTROWS('fact_assistant_response'), 'fact_assistant_response'[response_status] = "GROUNDED"), COUNTROWS('fact_assistant_response'))
-Citation Coverage = AVERAGE('fact_assistant_response'[citation_coverage])
+    header = """-- Local definitions only; not deployed to Power BI and not executed against a DAX engine.
+-- Region, substation and feeder rows describe the same customers. Reliability measures
+-- use exactly one grain (grid_region unless one other grain is selected) and are blank
+-- when runs or periods are mixed. grid_reliability.reporting.aggregation is the tested
+-- Python reference for this behaviour.
 """
+    measures = [
+        _single_grain_sum("Total Unplanned Outages", "unplanned_outage_count"),
+        "Average Health Score = AVERAGE('fact_asset_health'[health_score])",
+        "Critical Asset Count = CALCULATE(DISTINCTCOUNT('dim_asset'[asset_key]), 'fact_asset_health'[health_band] = \"CRITICAL\")",
+        """-- The outage model is not validated. One model and run; training rows excluded.
+High Outage Risk Count = IF(HASONEVALUE('fact_outage_risk'[model_key]) && HASONEVALUE('fact_outage_risk'[run_key]), CALCULATE(COUNTROWS('fact_outage_risk'), KEEPFILTERS('fact_outage_risk'[risk_band] IN {"HIGH", "CRITICAL"}), KEEPFILTERS('fact_outage_risk'[data_split] <> "train")))""",
+        _single_grain_ratio("System SAIFI", "customer_interruptions", "population_denominator"),
+        _single_grain_ratio(
+            "System SAIDI", "customer_interruption_minutes", "population_denominator"
+        ),
+        _single_grain_ratio(
+            "System CAIDI", "customer_interruption_minutes", "customer_interruptions"
+        ),
+        """-- Blocked: entity ASAI is not consistent with SAIDI, so no aggregate is published.
+System ASAI = BLANK()""",
+        "Active Warning Alerts = CALCULATE(COUNTROWS('fact_monitoring_alert'), 'fact_monitoring_alert'[severity] = \"WARNING\", 'fact_monitoring_alert'[suppressed] = \"False\")",
+        "Active Critical Alerts = CALCULATE(COUNTROWS('fact_monitoring_alert'), 'fact_monitoring_alert'[severity] = \"CRITICAL\", 'fact_monitoring_alert'[suppressed] = \"False\")",
+        _comparable_forecast(
+            "Forecast MAE",
+            "ABS('fact_demand_forecast'[actual_value] - 'fact_demand_forecast'[predicted_value])",
+        ),
+        _comparable_forecast(
+            "Forecast Bias",
+            "'fact_demand_forecast'[predicted_value] - 'fact_demand_forecast'[actual_value]",
+        ),
+        "Unverified Response Rate = DIVIDE(CALCULATE(COUNTROWS('fact_assistant_response'), 'fact_assistant_response'[response_status] = \"RETRIEVED_UNVERIFIED\"), COUNTROWS('fact_assistant_response'))",
+        """-- Zero by design: no assistant claim is verified against its citations.
+Citation Coverage = AVERAGE('fact_assistant_response'[citation_coverage])""",
+    ]
+    return header + "\n".join(measures) + "\n"
+
+
+def _grain_variables() -> str:
+    return """VAR Grain = SELECTEDVALUE('fact_reliability_kpi'[entity_type], "grid_region")
+VAR GrainRows = CALCULATETABLE('fact_reliability_kpi', KEEPFILTERS('fact_reliability_kpi'[entity_type] = Grain))
+VAR Comparable = COUNTROWS(SUMMARIZE(GrainRows, 'fact_reliability_kpi'[run_key], 'fact_reliability_kpi'[period_start])) = 1"""
+
+
+def _single_grain_sum(name: str, column: str) -> str:
+    return f"""{name} =
+{_grain_variables()}
+RETURN IF(Comparable, SUMX(GrainRows, 'fact_reliability_kpi'[{column}]))"""
+
+
+def _single_grain_ratio(name: str, numerator: str, denominator: str) -> str:
+    return f"""{name} =
+{_grain_variables()}
+VAR Withheld = COUNTROWS(FILTER(GrainRows, 'fact_reliability_kpi'[kpi_validity] = "WITHHELD")) > 0
+RETURN IF(Comparable && NOT Withheld, DIVIDE(SUMX(GrainRows, 'fact_reliability_kpi'[{numerator}]), SUMX(GrainRows, 'fact_reliability_kpi'[{denominator}])))"""
+
+
+def _comparable_forecast(name: str, expression: str) -> str:
+    single = " && ".join(
+        f"HASONEVALUE('fact_demand_forecast'[{column}])"
+        for column in (
+            "run_key",
+            "model_key",
+            "data_split",
+            "forecast_horizon_intervals",
+            "target_name",
+        )
+    )
+    return f"{name} = IF({single}, AVERAGEX('fact_demand_forecast', {expression}))"
 
 
 def _measure_catalogue() -> str:
     return """# Measure Catalogue
 
-These DAX definitions reference the local CSV semantic model. Ratio measures use
-`DIVIDE` or numerator/denominator recalculation and are not deployed.
+These DAX definitions reference the local CSV semantic model. They are not deployed and
+have not been executed against a DAX engine.
 
 | Measure | Format | Description |
 | --- | --- | --- |
-| System SAIFI | 0.000 | Recalculated interruptions divided by population denominator. |
-| System SAIDI | 0.0 | Recalculated interruption minutes divided by population denominator. |
-| System CAIDI | 0.0 | Recalculated minutes divided by customer interruptions. |
-| Forecast MAE | #,##0.00 | Row-level absolute forecast error average. |
-| Grounded Response Rate | 0.0% | Grounded assistant responses divided by all responses. |
+| System SAIFI | 0.000 | One grain, run and period. Blank if any KPI input is withheld. |
+| System SAIDI | 0.0 | One grain, run and period. Blank if any KPI input is withheld. |
+| System CAIDI | 0.0 | One grain, run and period. Blank if any KPI input is withheld. |
+| System ASAI | 0.0000 | Always blank until the ASAI definition is resolved. |
+| Forecast MAE | #,##0.00 | Blank unless run, model, split, horizon and target are single-valued. |
+| Unverified Response Rate | 0.0% | Assistant responses quoting unverified evidence. |
 """
 
 

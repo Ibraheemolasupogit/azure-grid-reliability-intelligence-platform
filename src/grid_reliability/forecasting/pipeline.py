@@ -9,7 +9,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from grid_reliability.common.clock import utc_now
 from grid_reliability.common.exceptions import ConfigurationError
+from grid_reliability.common.lineage import (
+    EXIT_UPSTREAM_BLOCKED,
+    UpstreamError,
+    finish_stage,
+    require_covered,
+    start_stage,
+)
 from grid_reliability.common.metadata import __version__
 from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.common.settings import load_settings
@@ -46,6 +54,9 @@ from grid_reliability.forecasting.reporting import write_reports
 from grid_reliability.forecasting.selection import select_model
 from grid_reliability.forecasting.splitting import chronological_split, rolling_origin_folds
 
+LIMITATION_CODES = ("PREDICTION_INTERVALS_UNCALIBRATED", "SKILL_NOT_DEMONSTRATED")
+INTERVAL_STATUS = "UNCALIBRATED_NOT_VALID"
+
 
 @dataclass(frozen=True)
 class ForecastingResult:
@@ -77,7 +88,22 @@ def run_forecasting(
     root = (project_root or resolve_project_root()).resolve()
     settings = load_settings(project_root=root)
     effective_run_id = build_run_id(run_id, profile=config.profile)
-    generated_at = datetime.now(tz=UTC)
+    generated_at = utc_now()
+    upstream = start_stage(
+        root,
+        "forecasting",
+        run_id=effective_run_id,
+        profile=config.profile,
+        requires=("ingestion",),
+    )
+    datasets_read = [config.target_source.value]
+    if config.include_weather_features:
+        datasets_read.append("weather_data")
+    require_covered(
+        root,
+        upstream["ingestion"],
+        [config.interim_root / f"{name}.jsonl" for name in datasets_read],
+    )
     output_root = root / config.output_root / effective_run_id
     report_root = root / config.report_root
     model_root = root / config.model_root / effective_run_id
@@ -215,6 +241,15 @@ def run_forecasting(
         selection=selection,
         feature_names=names,
         weather_enabled=config.include_weather_features,
+    )
+    finish_stage(
+        root,
+        "forecasting",
+        run_id=effective_run_id,
+        profile=config.profile,
+        upstream=upstream,
+        outputs=[*output_paths.values(), comparison_path, *report_paths.values()],
+        limitations=LIMITATION_CODES,
     )
     return ForecastingResult(
         effective_run_id,
@@ -354,6 +389,7 @@ def _metrics_payload(
         "forecast_run_id": run_id,
         "selected_model": selection.selected_model,
         "selection_metric": selection.selected_metric,
+        "prediction_interval_status": INTERVAL_STATUS,
         "baseline_improvement": selection.beats_baseline,
         "metrics": [metric.to_dict() for metric in metrics],
         "selected_model_test_mae": overall_metric(
@@ -419,7 +455,10 @@ def _metadata_payload(
         "synthetic_data_declaration": (
             "Forecasting uses fictional synthetic validated interim data."
         ),
+        "prediction_interval_status": INTERVAL_STATUS,
         "limitations": [
+            "Prediction intervals are uncalibrated and must not be used as uncertainty.",
+            "Only one-step-ahead forecasts are supported.",
             "Not calibrated for real grid operations.",
             "No Azure Machine Learning resources are deployed.",
             "Short CI profile supports only short-horizon forecasts.",
@@ -495,6 +534,9 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigurationError as exc:
         parser.error(str(exc))
         return 2
+    except UpstreamError as exc:
+        print(json.dumps({"run_status": "BLOCKED_UPSTREAM", "error": str(exc)}))
+        return EXIT_UPSTREAM_BLOCKED
     except ForecastingError as exc:
         print(json.dumps({"run_status": "FAILED_DATA_SUFFICIENCY", "error": str(exc)}))
         return 3

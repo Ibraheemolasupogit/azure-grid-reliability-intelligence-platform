@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from grid_reliability.common.config_checks import reject_unknown_keys, require_only
 from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.genai.models import QueryCategory
 
 PROVIDERS = {"deterministic_local", "azure_ai_foundry"}
-RETRIEVAL_METHODS = {"lexical_bm25"}
+RETRIEVAL_METHODS = {"lexical_idf"}
 CATEGORIES = {category.value for category in QueryCategory if category != QueryCategory.UNSUPPORTED}
 
 
@@ -23,7 +24,6 @@ class AssistantConfig:
     approved_components: tuple[str, ...]
     approved_file_patterns: tuple[str, ...]
     excluded_file_patterns: tuple[str, ...]
-    index_root: Path
     output_root: Path
     report_root: Path
     provider: str
@@ -35,9 +35,7 @@ class AssistantConfig:
     chunk_size_characters: int
     chunk_overlap_characters: int
     citation_required: bool
-    minimum_grounding_coverage: float
     allowed_query_categories: tuple[str, ...]
-    restricted_action_patterns: tuple[str, ...]
     safety_refusal_mode: str
     synthetic_data_disclaimer: str
     schema_version: str
@@ -52,7 +50,6 @@ def load_assistant_config(
     *,
     project_root: Path | None = None,
     source_root: str | None = None,
-    index_root: str | None = None,
     output_root: str | None = None,
     report_root: str | None = None,
     category: str | None = None,
@@ -62,10 +59,9 @@ def load_assistant_config(
     if not path.is_absolute():
         path = root / path
     raw = _read_yaml(path)
+    reject_unknown_keys(raw, (item.name for item in fields(AssistantConfig)), "assistant")
     if source_root is not None:
         raw["source_roots"] = [source_root]
-    if index_root is not None:
-        raw["index_root"] = index_root
     if output_root is not None:
         raw["output_root"] = output_root
     if report_root is not None:
@@ -73,6 +69,7 @@ def load_assistant_config(
     if category is not None:
         raw["allowed_query_categories"] = [category]
 
+    require_only(raw.get("citation_required", True), True, "citation_required")
     config = AssistantConfig(
         source_roots=_path_tuple(
             raw, "source_roots", ["reports", "outputs", "docs", "configs/data_contracts"]
@@ -106,12 +103,11 @@ def load_assistant_config(
                 "reports/genai/*",
             ],
         ),
-        index_root=_safe_path(raw, "index_root", "outputs/genai/index"),
         output_root=_safe_path(raw, "output_root", "outputs/genai"),
         report_root=_safe_path(raw, "report_root", "reports/genai"),
         provider=_choice(_string(raw, "provider", "deterministic_local"), PROVIDERS, "provider"),
         retrieval_method=_choice(
-            _string(raw, "retrieval_method", "lexical_bm25"),
+            _string(raw, "retrieval_method", "lexical_idf"),
             RETRIEVAL_METHODS,
             "retrieval_method",
         ),
@@ -122,19 +118,7 @@ def load_assistant_config(
         chunk_size_characters=_positive_int(raw, "chunk_size_characters", 1200),
         chunk_overlap_characters=_non_negative_int(raw, "chunk_overlap_characters", 120),
         citation_required=_bool(raw, "citation_required", True),
-        minimum_grounding_coverage=_rate(raw, "minimum_grounding_coverage", 0.35),
         allowed_query_categories=_categories(raw),
-        restricted_action_patterns=_string_tuple(
-            raw,
-            "restricted_action_patterns",
-            [
-                "open breaker",
-                "switch feeder",
-                "override protection",
-                "suppress alert",
-                "dispatch crew",
-            ],
-        ),
         safety_refusal_mode=_choice(
             _string(raw, "safety_refusal_mode", "refuse_and_redirect"),
             {"refuse_and_redirect"},
@@ -263,5 +247,3 @@ def _validate(config: AssistantConfig) -> None:
         )
     if config.output_root in config.source_roots or config.report_root in config.source_roots:
         raise ConfigurationError("source_roots must not overlap assistant outputs.")
-    if config.index_root == config.output_root or config.index_root == config.report_root:
-        raise ConfigurationError("index_root must be separate from output and report roots.")

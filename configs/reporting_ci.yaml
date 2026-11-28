@@ -1,3 +1,4 @@
+profile: ci
 source_roots:
   - data/interim
   - outputs/forecasting

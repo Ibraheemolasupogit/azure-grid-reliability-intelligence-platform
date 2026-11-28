@@ -17,6 +17,10 @@ make verify-azure-blueprint
 make validate-iac
 ```
 
+`make verify-azure-blueprint` checks text and files; it does not compile Bicep.
+`make validate-iac` compiles and lints `main.bicep` only. It exits 3 when Azure CLI is
+unavailable, which means **not validated**. Parameter files are not compiled.
+
 Potential future commands such as `scripts/azure/what_if.sh` and
 `scripts/azure/deploy.sh` require explicit arguments and Azure credentials. They
 are not run by CI and must not be treated as evidence of deployed resources.

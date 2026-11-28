@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import shutil
 from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -202,7 +203,13 @@ def test_writers_manifest_and_file_formats(tmp_path: Path, ci_config) -> None:
         assert reader.fieldnames == CSV_FIELDS["weather_data"]
 
 
-def test_cli_succeeds_and_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_succeeds_and_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "configs").mkdir()
+    shutil.copy(PROJECT_ROOT / "configs/base.yaml", tmp_path / "configs/base.yaml")
+    (tmp_path / "pyproject.toml").write_text("[project]\nname='test'\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
     output_root = "data/raw"
     exit_code = main(
         [
@@ -219,6 +226,7 @@ def test_cli_succeeds_and_fails(tmp_path: Path, capsys: pytest.CaptureFixture[st
 
     assert exit_code == 0
     assert "Synthetic data generated" in capsys.readouterr().out
+    assert (tmp_path / "data/raw/smart_meter_events.jsonl").is_file()
 
     with pytest.raises(SystemExit):
         main(["--config", str(tmp_path / "missing.yaml")])

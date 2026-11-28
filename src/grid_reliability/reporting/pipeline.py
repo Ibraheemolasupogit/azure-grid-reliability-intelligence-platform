@@ -7,8 +7,17 @@ import json
 from pathlib import Path
 
 from grid_reliability.common.exceptions import ConfigurationError
+from grid_reliability.common.lineage import (
+    EXIT_UPSTREAM_BLOCKED,
+    UpstreamError,
+    finish_stage,
+    start_stage,
+)
 from grid_reliability.reporting.config import load_reporting_config
-from grid_reliability.reporting.discovery import discover_reporting_sources
+from grid_reliability.reporting.discovery import (
+    discover_reporting_sources,
+    reporting_components,
+)
 from grid_reliability.reporting.loaders import load_reporting_sources
 from grid_reliability.reporting.models import ReportingError, ReportingRunResult
 from grid_reliability.reporting.persistence import write_reporting_outputs
@@ -51,8 +60,19 @@ def run_reporting_pipeline(
     if page is not None:
         config = config.__class__(**{**config.__dict__, "dashboard_pages": (page,)})
 
-    sources = discover_reporting_sources(project_root, config)
+    upstream = start_stage(
+        project_root,
+        "reporting",
+        run_id=config.run_id,
+        profile=config.profile,
+        requires=("ingestion", *reporting_components(config)),
+    )
+    sources = discover_reporting_sources(project_root, config, upstream)
     source_data = load_reporting_sources(sources)
+    source_data.run_states = {
+        name: {"run_status": item.stage_status, "limitations": "|".join(item.limitations)}
+        for name, item in upstream.items()
+    }
     tables = build_reporting_tables(source_data, config)
     validation = validate_reporting_tables(tables)
     if validation.failures:
@@ -61,7 +81,19 @@ def run_reporting_pipeline(
     result = write_reporting_outputs(
         project_root, config_path, config, source_data, tables, validation
     )
-    write_reporting_reports(project_root, config, tables, validation)
+    report_paths = write_reporting_reports(project_root, config, tables, validation)
+    finish_stage(
+        project_root,
+        "reporting",
+        run_id=config.run_id,
+        profile=config.profile,
+        upstream=upstream,
+        outputs=[
+            *(path for path in result.output_root.iterdir() if path.is_file()),
+            *report_paths.values(),
+        ],
+        limitations=sorted({code for item in upstream.values() for code in item.limitations}),
+    )
     return result
 
 
@@ -92,6 +124,9 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigurationError as exc:
         print(json.dumps({"run_status": "FAILED_CONFIGURATION", "error": str(exc)}))
         return EXIT_CONFIGURATION_ERROR
+    except UpstreamError as exc:
+        print(json.dumps({"run_status": "BLOCKED_UPSTREAM", "error": str(exc)}))
+        return EXIT_UPSTREAM_BLOCKED
     except ReportingError as exc:
         print(
             json.dumps({"run_status": "FAILED_REPORTING_SOURCE_OR_RELATIONSHIP", "error": str(exc)})

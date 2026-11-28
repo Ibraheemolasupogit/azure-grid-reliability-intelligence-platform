@@ -1,6 +1,5 @@
 profile: default
 interim_root: data/interim
-asset_health_root: outputs/asset_health
 output_root: outputs/outage_prediction
 report_root: reports/outage_prediction
 model_root: outputs/models/outage_prediction
@@ -11,7 +10,6 @@ feature_lookback_intervals: 4
 minimum_history_intervals: 1
 validation_intervals: 1
 test_intervals: 1
-backtest_folds: 1
 candidate_models:
   - prevalence
   - recent_outage_heuristic
@@ -37,3 +35,4 @@ risk_band_thresholds:
 schema_version: "6.0.0"
 run_id_strategy: timestamp
 max_reason_codes: 5
+analytical_blocker_policy: fail

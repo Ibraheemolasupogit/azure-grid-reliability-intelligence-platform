@@ -10,8 +10,10 @@ from grid_reliability.reliability.models import (
     AggregationLevel,
     ClassifiedOutage,
     PopulationRecord,
+    ReliabilityBand,
     ReliabilityResult,
 )
+from grid_reliability.reliability.plausibility import IMPLAUSIBLE_REASON
 from grid_reliability.reliability.scoring import reliability_score
 
 
@@ -20,6 +22,8 @@ def calculate_results(
     outages: list[ClassifiedOutage],
     config: ReliabilityConfig,
     run_id: str,
+    *,
+    implausible_outages: frozenset[str] = frozenset(),
 ) -> list[ReliabilityResult]:
     periods = assessment_periods(config)
     results: list[ReliabilityResult] = []
@@ -42,6 +46,13 @@ def calculate_results(
                 config,
                 entity_outages,
             )
+            if any(outage.outage_id in implausible_outages for outage in entity_outages):
+                # Fail closed: keep the raw counts, publish no derived KPI or score.
+                for name in ("saifi", "saidi_minutes", "caidi_minutes", "asai", "asui"):
+                    kpis[name] = None
+                score, components, contributions = None, {}, {}
+                band = ReliabilityBand.INSUFFICIENT_DATA
+                reasons = (IMPLAUSIBLE_REASON,)
             results.append(
                 ReliabilityResult(
                     run_id=run_id,

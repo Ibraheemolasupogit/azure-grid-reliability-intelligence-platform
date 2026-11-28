@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from grid_reliability.common.config_checks import reject_unknown_keys
 from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.common.paths import resolve_project_root
 
@@ -47,11 +48,9 @@ class AssetHealthConfig:
     lookback_days_outages: int
     health_score_direction: str
     health_band_thresholds: dict[str, float]
-    priority_thresholds: dict[str, float]
     component_weights: dict[str, float]
     missing_data_policy: str
     criticality_mapping: dict[str, int]
-    status_mapping: dict[str, int]
     schema_version: str
     run_id_strategy: str
     max_reason_codes: int
@@ -76,6 +75,7 @@ def load_asset_health_config(
     if not path.is_absolute():
         path = root / path
     raw = _read_yaml(path)
+    reject_unknown_keys(raw, (item.name for item in fields(AssetHealthConfig)), "asset health")
     if interim_root is not None:
         raw["interim_root"] = interim_root
     if output_root is not None:
@@ -113,7 +113,6 @@ def load_asset_health_config(
             "health_score_direction",
         ),
         health_band_thresholds=_thresholds(raw, "health_band_thresholds"),
-        priority_thresholds=_thresholds(raw, "priority_thresholds"),
         component_weights=_weights(raw),
         missing_data_policy=_choice(
             str(raw.get("missing_data_policy", "neutral")),
@@ -121,7 +120,6 @@ def load_asset_health_config(
             "missing_data_policy",
         ),
         criticality_mapping=_int_mapping(raw, "criticality_mapping"),
-        status_mapping=_int_mapping(raw, "status_mapping"),
         schema_version=str(raw.get("schema_version", "5.0.0")),
         run_id_strategy=str(raw.get("run_id_strategy", "timestamp")),
         max_reason_codes=_positive_int(raw, "max_reason_codes", 5),

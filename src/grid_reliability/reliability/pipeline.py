@@ -10,6 +10,16 @@ from pathlib import Path
 from typing import Any
 
 from grid_reliability.common.exceptions import ConfigurationError
+from grid_reliability.common.lineage import (
+    BLOCKED_ANALYTICAL,
+    COMPLETED_WITH_BLOCKERS,
+    EXIT_ANALYTICAL_BLOCK,
+    EXIT_UPSTREAM_BLOCKED,
+    UpstreamError,
+    finish_stage,
+    require_covered,
+    start_stage,
+)
 from grid_reliability.common.metadata import __version__
 from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.common.settings import load_settings
@@ -17,13 +27,24 @@ from grid_reliability.data_generation.writers import sha256_file
 from grid_reliability.reliability.aggregation import calculate_results
 from grid_reliability.reliability.benchmarks import BenchmarkRow, calculate_benchmarks
 from grid_reliability.reliability.config import ReliabilityConfig, load_reliability_config
-from grid_reliability.reliability.data import load_inputs
+from grid_reliability.reliability.data import (
+    OPTIONAL_DATASETS,
+    REQUIRED_DATASETS,
+    count_outages_outside_assessment,
+    load_inputs,
+)
 from grid_reliability.reliability.models import ReliabilityError, ReliabilityResult
 from grid_reliability.reliability.outage_classification import classify_outages
 from grid_reliability.reliability.persistence import write_outputs
-from grid_reliability.reliability.population import build_population
+from grid_reliability.reliability.plausibility import (
+    IMPLAUSIBLE_REASON,
+    implausible_outage_ids,
+)
+from grid_reliability.reliability.population import build_population, feeder_meter_counts
 from grid_reliability.reliability.reporting import write_reports
 from grid_reliability.reliability.trends import TrendRow, calculate_trends
+
+BLOCKER_IMPLAUSIBLE = "RELIABILITY_IMPLAUSIBLE_CUSTOMER_COUNTS"
 
 
 @dataclass(frozen=True)
@@ -35,6 +56,7 @@ class ReliabilityPipelineResult:
     report_paths: dict[str, Path]
     result_count: int
     system_summary: dict[str, Any]
+    blocker: str | None = None
 
 
 def build_run_id(config: ReliabilityConfig, provided: str | None = None) -> str:
@@ -54,14 +76,44 @@ def run_reliability(
     root = (project_root or resolve_project_root()).resolve()
     settings = load_settings(project_root=root)
     effective_run_id = build_run_id(config, run_id)
+    upstream = start_stage(
+        root,
+        "reliability",
+        run_id=effective_run_id,
+        profile=config.profile,
+        requires=("ingestion",),
+    )
+    require_covered(
+        root,
+        upstream["ingestion"],
+        [
+            path
+            for path in (
+                root / config.interim_root / f"{name}.jsonl"
+                for name in (*REQUIRED_DATASETS, *OPTIONAL_DATASETS)
+            )
+            if path.exists()
+        ]
+        or [config.interim_root / "asset_inventory.jsonl"],
+    )
     datasets, input_checksums, missing_optional = load_inputs(root / config.interim_root, config)
     populations = build_population(datasets, config)
     outages, excluded_outages = classify_outages(datasets["outage_history"], config)
-    results = calculate_results(populations, outages, config, effective_run_id)
+    implausible = implausible_outage_ids(outages, feeder_meter_counts(datasets))
+    results = calculate_results(
+        populations, outages, config, effective_run_id, implausible_outages=implausible
+    )
     trends = calculate_trends(results)
     benchmarks = calculate_benchmarks(results, config.benchmark_method)
     system_summary = _system_summary(results, outages)
     metrics = _metrics(results, outages, excluded_outages, missing_optional, trends, benchmarks)
+    metrics["implausible_outage_ids"] = sorted(implausible)
+    metrics["entities_with_withheld_kpis"] = sum(
+        1 for row in results if IMPLAUSIBLE_REASON in row.reason_codes
+    )
+    metrics["outages_outside_assessment_window"] = count_outages_outside_assessment(
+        root / config.interim_root, config
+    )
     manifest = _manifest(
         settings.project_name,
         root,
@@ -93,7 +145,28 @@ def run_reliability(
         results,
         system_summary,
     )
+    limitations = ["ASAI_DEFINITION_UNRESOLVED", "POPULATION_IS_OBSERVED_METERS"]
+    if implausible:
+        limitations.append("RELIABILITY_KPIS_WITHHELD_IMPLAUSIBLE_INPUT")
+    blocker = BLOCKER_IMPLAUSIBLE if implausible else None
+    blocked = blocker is not None and config.analytical_blocker_policy == "fail"
+    finish_stage(
+        root,
+        "reliability",
+        run_id=effective_run_id,
+        profile=config.profile,
+        upstream=upstream,
+        outputs=[*paths.values(), *report_paths.values()],
+        limitations=limitations,
+        succeeded=not blocked,
+        stage_status=f"{BLOCKED_ANALYTICAL}_{blocker}"
+        if blocked
+        else COMPLETED_WITH_BLOCKERS
+        if blocker
+        else "PASSED",
+    )
     return ReliabilityPipelineResult(
+        blocker=blocker if blocked else None,
         run_id=effective_run_id,
         kpi_path=paths["kpis"],
         metrics_path=paths["metrics"],
@@ -125,6 +198,8 @@ def _system_summary(
         if population and period_minutes
         else None
     )
+    if any(IMPLAUSIBLE_REASON in row.reason_codes for row in region_rows):
+        saifi = saidi = caidi = asai = None
     band_counts = _counts(row.reliability_band.value for row in results)
     lowest = sorted(
         [row for row in results if row.reliability_score is not None],
@@ -310,12 +385,26 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigurationError as exc:
         parser.error(str(exc))
         return 2
+    except UpstreamError as exc:
+        print({"status": "blocked_upstream", "error": str(exc)})
+        return EXIT_UPSTREAM_BLOCKED
     except ReliabilityError as exc:
         print({"status": "failed", "error": str(exc)})
         return 3
     except Exception as exc:
         print({"status": "failed", "error": str(exc)})
         return 1
+    if result.blocker:
+        print(
+            {
+                "status": "blocked_analytical",
+                "run_id": result.run_id,
+                "blocker": result.blocker,
+                "detail": "Outages interrupt more customers than their feeders serve. "
+                "Affected KPIs are withheld and the run is not consumable downstream.",
+            }
+        )
+        return EXIT_ANALYTICAL_BLOCK
     print(
         f"Reliability run {result.run_id}: entities={result.result_count}; "
         f"kpis={result.kpi_path}; report={result.report_paths['performance']}"

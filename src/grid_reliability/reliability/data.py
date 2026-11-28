@@ -45,6 +45,14 @@ def load_inputs(
     return datasets, checksums, missing_optional
 
 
+def count_outages_outside_assessment(interim_root: Path, config: ReliabilityConfig) -> int:
+    """Count outage records the assessment window leaves out of every KPI."""
+
+    path = interim_root / "outage_history.jsonl"
+    rows = _read_jsonl(path) if path.exists() else []
+    return len(rows) - len(_filter_assessment(rows, "outage_history", config))
+
+
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     with path.open("r", encoding="utf-8") as source:

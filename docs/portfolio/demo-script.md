@@ -51,7 +51,7 @@ Expected result: pipeline, data, model, analytical, and alert evaluation outputs
 make run-assistant-ci
 ```
 
-Expected result: deterministic grounded responses, citations, retrieval records, safety evaluations, metrics, and reports appear under `outputs/genai/` and `reports/genai/assistant-ci/`.
+Expected result: deterministic unverified extracts or refusals, citations, retrieval records, safety evaluations, metrics, and reports appear under `outputs/genai/` and `reports/genai/assistant-ci/`.
 
 ## 7. Build Reporting Model
 
@@ -68,7 +68,8 @@ make verify-azure-blueprint
 make validate-iac
 ```
 
-Expected result: static blueprint checks pass. `validate-iac` skips Azure CLI Bicep build/lint when Azure CLI is unavailable.
+Expected result: static blueprint checks pass. Without Azure CLI, `validate-iac` exits 3 and reports
+`SKIPPED_TOOL_UNAVAILABLE`: Bicep has **not** been compiled or validated.
 
 ## 9. Clean Runtime Artifacts
 

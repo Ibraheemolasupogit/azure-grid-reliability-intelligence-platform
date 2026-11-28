@@ -10,7 +10,12 @@ from pathlib import Path
 from time import perf_counter
 from typing import Any
 
+from grid_reliability.common.clock import utc_now
 from grid_reliability.common.exceptions import ConfigurationError
+from grid_reliability.common.lineage import (
+    finish_stage,
+    start_stage,
+)
 from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.common.settings import load_settings
 from grid_reliability.data_generation.contracts import load_contracts
@@ -93,7 +98,8 @@ def run_ingestion(
     root = (project_root or resolve_project_root()).resolve()
     settings = load_settings(project_root=root)
     effective_run_id = build_run_id(config.run_id_strategy, run_id)
-    ingested_at = datetime.now(tz=UTC)
+    ingested_at = utc_now()
+    start_stage(root, "ingestion", run_id=effective_run_id, profile=config.profile)
     source_root = root / config.source_root
     interim_root = root / config.interim_root
     quarantine_root = root / config.quarantine_root
@@ -121,6 +127,7 @@ def run_ingestion(
             manifest_failed=True,
             metrics=metrics,
             project_name=settings.project_name,
+            root=root,
             report_root=report_root,
             run_id=effective_run_id,
             status=RunStatus.FAILED_MANIFEST,
@@ -142,6 +149,7 @@ def run_ingestion(
             manifest_failed=True,
             metrics=metrics,
             project_name=settings.project_name,
+            root=root,
             report_root=report_root,
             run_id=effective_run_id,
             status=RunStatus.FAILED_MANIFEST,
@@ -184,6 +192,7 @@ def run_ingestion(
             manifest_failed=True,
             metrics=metrics,
             project_name=settings.project_name,
+            root=root,
             report_root=report_root,
             run_id=effective_run_id,
             status=RunStatus.FAILED_MANIFEST,
@@ -265,6 +274,22 @@ def run_ingestion(
         manifest_failed=manifest_failed,
         maximum_error_rate=config.maximum_error_rate,
     )
+    passed = status in {RunStatus.PASSED, RunStatus.PASSED_WITH_WARNINGS}
+    finish_stage(
+        root,
+        "ingestion",
+        run_id=effective_run_id,
+        profile=config.profile,
+        inputs=[dataset.path for dataset in discovery.datasets],
+        outputs=[
+            *(interim_root / output.filename for output in interim_outputs.values()),
+            metrics_path,
+            audit_path,
+            quality_path,
+        ],
+        succeeded=passed,
+        stage_status=status.value,
+    )
     return IngestionResult(
         effective_run_id,
         status,
@@ -281,6 +306,30 @@ def _apply_dataset_and_relationship_rules(
     processed_by_dataset: dict[str, list[ProcessedRecord]],
     contracts: dict[str, dict[str, Any]],
 ) -> None:
+    valid_candidates, candidate_indexes = _accepted_candidates(processed_by_dataset)
+    for dataset_name, records in valid_candidates.items():
+        dataset_issues = validate_dataset_rules(dataset_name, records, contracts[dataset_name])
+        for candidate_index, issues in dataset_issues.items():
+            original_index = candidate_indexes[dataset_name][candidate_index]
+            processed_by_dataset[dataset_name][original_index].additional_issues.extend(issues)
+
+    # References must resolve against accepted records only. Rejecting a record can
+    # orphan others, so repeat until a pass rejects nothing further.
+    rejected = True
+    while rejected:
+        rejected = False
+        valid_candidates, candidate_indexes = _accepted_candidates(processed_by_dataset)
+        for dataset_name, issues_by_index in validate_relationships(valid_candidates).items():
+            for candidate_index, issues in issues_by_index.items():
+                original_index = candidate_indexes[dataset_name][candidate_index]
+                record = processed_by_dataset[dataset_name][original_index]
+                record.additional_issues.extend(issues)
+                rejected = rejected or record.has_errors
+
+
+def _accepted_candidates(
+    processed_by_dataset: dict[str, list[ProcessedRecord]],
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[int]]]:
     valid_candidates: dict[str, list[dict[str, Any]]] = {}
     candidate_indexes: dict[str, list[int]] = {}
     for dataset_name, processed_records in processed_by_dataset.items():
@@ -290,18 +339,7 @@ def _apply_dataset_and_relationship_rules(
             if not processed.has_errors and processed.normalised_record is not None:
                 valid_candidates[dataset_name].append(processed.normalised_record)
                 candidate_indexes[dataset_name].append(index)
-
-    for dataset_name, records in valid_candidates.items():
-        dataset_issues = validate_dataset_rules(dataset_name, records, contracts[dataset_name])
-        for candidate_index, issues in dataset_issues.items():
-            original_index = candidate_indexes[dataset_name][candidate_index]
-            processed_by_dataset[dataset_name][original_index].additional_issues.extend(issues)
-
-    relationship_issues = validate_relationships(valid_candidates)
-    for dataset_name, issues_by_index in relationship_issues.items():
-        for candidate_index, issues in issues_by_index.items():
-            original_index = candidate_indexes[dataset_name][candidate_index]
-            processed_by_dataset[dataset_name][original_index].additional_issues.extend(issues)
+    return valid_candidates, candidate_indexes
 
 
 def _write_failure_reports(
@@ -314,6 +352,7 @@ def _write_failure_reports(
     metrics: RunMetrics,
     project_name: str,
     report_root: Path,
+    root: Path,
     run_id: str,
     status: RunStatus,
 ) -> IngestionResult:
@@ -345,6 +384,15 @@ def _write_failure_reports(
         issues=metrics.issues,
         manifest_failed=manifest_failed,
         maximum_error_rate=config.maximum_error_rate,
+    )
+    finish_stage(
+        root,
+        "ingestion",
+        run_id=run_id,
+        profile=config.profile,
+        outputs=[metrics_path, audit_path, quality_path],
+        succeeded=False,
+        stage_status=status.value,
     )
     return IngestionResult(run_id, status, metrics_path, audit_path, quality_path, {}, {}, metrics)
 

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from grid_reliability.common.config_checks import reject_unknown_keys, require_only
 from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.common.paths import resolve_project_root
 
@@ -20,8 +21,8 @@ COMPONENTS = (
     "outage_prediction",
     "reliability",
 )
-DRIFT_METHODS = {"population_stability_index", "standardised_mean_difference"}
-SCHEMA_POLICIES = {"warn", "fail_on_breaking"}
+DRIFT_METHODS = {"absolute_mean_shift"}
+SCHEMA_POLICIES = {"warn"}
 SEVERITIES = {"INFO", "WARNING", "HIGH", "CRITICAL"}
 
 
@@ -40,15 +41,14 @@ class MonitoringConfig:
     quality_warning_rate_threshold: float
     schema_drift_policy: str
     distribution_drift_method: str
-    distribution_drift_threshold: float
+    numeric_drift_threshold: float
+    categorical_drift_threshold: float
     forecast_mae_threshold: float
-    forecast_wape_threshold: float
+    forecast_wape_threshold_percent: float
     forecast_bias_threshold: float
     outage_precision_threshold: float
     outage_recall_threshold: float
     outage_brier_threshold: float
-    asset_health_distribution_threshold: float
-    reliability_distribution_threshold: float
     alert_severity_mapping: dict[str, str]
     alert_suppression_rules: dict[str, bool]
     minimum_sample_size: int
@@ -75,6 +75,8 @@ def load_monitoring_config(
     if not path.is_absolute():
         path = root / path
     raw = _read_yaml(path)
+    reject_unknown_keys(raw, (item.name for item in fields(MonitoringConfig)), "monitoring")
+    require_only(raw.get("comparison_window", 1), 1, "comparison_window")
     if output_root is not None:
         raw["output_root"] = output_root
     if report_root is not None:
@@ -107,23 +109,20 @@ def load_monitoring_config(
             _string(raw, "schema_drift_policy", "warn"), SCHEMA_POLICIES, "schema_drift_policy"
         ),
         distribution_drift_method=_choice(
-            _string(raw, "distribution_drift_method", "population_stability_index"),
+            _string(raw, "distribution_drift_method", "absolute_mean_shift"),
             DRIFT_METHODS,
             "distribution_drift_method",
         ),
-        distribution_drift_threshold=_non_negative_float(raw, "distribution_drift_threshold", 0.2),
+        numeric_drift_threshold=_non_negative_float(raw, "numeric_drift_threshold", 15.0),
+        categorical_drift_threshold=_rate(raw, "categorical_drift_threshold", 0.2),
         forecast_mae_threshold=_non_negative_float(raw, "forecast_mae_threshold", 500.0),
-        forecast_wape_threshold=_non_negative_float(raw, "forecast_wape_threshold", 0.5),
+        forecast_wape_threshold_percent=_non_negative_float(
+            raw, "forecast_wape_threshold_percent", 50.0
+        ),
         forecast_bias_threshold=_non_negative_float(raw, "forecast_bias_threshold", 200.0),
         outage_precision_threshold=_rate(raw, "outage_precision_threshold", 0.2),
         outage_recall_threshold=_rate(raw, "outage_recall_threshold", 0.2),
         outage_brier_threshold=_rate(raw, "outage_brier_threshold", 0.4),
-        asset_health_distribution_threshold=_non_negative_float(
-            raw, "asset_health_distribution_threshold", 15.0
-        ),
-        reliability_distribution_threshold=_non_negative_float(
-            raw, "reliability_distribution_threshold", 15.0
-        ),
         alert_severity_mapping=_severity_mapping(raw.get("alert_severity_mapping", {})),
         alert_suppression_rules=_suppression(raw.get("alert_suppression_rules", {})),
         minimum_sample_size=_positive_int(raw, "minimum_sample_size", 2),

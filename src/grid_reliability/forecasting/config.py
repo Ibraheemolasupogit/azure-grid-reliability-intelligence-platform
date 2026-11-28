@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 
+from grid_reliability.common.config_checks import reject_unknown_keys, require_only
 from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.forecasting.models import (
@@ -70,6 +71,8 @@ def load_forecasting_config(
     if not path.is_absolute():
         path = root / path
     raw = _read_yaml(path)
+    reject_unknown_keys(raw, (item.name for item in fields(ForecastingConfig)), "forecasting")
+    require_only(raw.get("timezone", "UTC"), "UTC", "timezone")
     if interim_root is not None:
         raw["interim_root"] = interim_root
     if output_root is not None:
@@ -238,6 +241,11 @@ def _timezone(raw: dict[str, Any]) -> str:
 
 
 def _validate_split_design(config: ForecastingConfig) -> None:
+    if config.forecast_horizons != (1,):
+        raise ConfigurationError(
+            "forecast_horizons supports only [1]. Multi-step forecasts from this component "
+            "are invalid (audit D-03, D-10, D-11) and are blocked until milestone E03."
+        )
     max_horizon = max(config.forecast_horizons)
     max_lag = max(config.lag_intervals, default=0) if config.include_lag_features else 0
     max_rolling = max(config.rolling_windows, default=0)

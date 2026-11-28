@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from support import publish_stage
 
 from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.genai.chunking import chunk_documents
@@ -21,7 +22,7 @@ def test_assistant_config_validation(tmp_path: Path) -> None:
     config_path = _write_config(tmp_path)
     config = load_assistant_config(config_path, project_root=tmp_path)
     assert config.provider == "deterministic_local"
-    assert config.retrieval_method == "lexical_bm25"
+    assert config.retrieval_method == "lexical_idf"
 
     bad_provider = config_path.read_text(encoding="utf-8").replace(
         "deterministic_local", "network_model"
@@ -62,12 +63,10 @@ def test_source_discovery_extraction_chunking_and_retrieval(tmp_path: Path) -> N
     assert chunks
     assert len({chunk.chunk_id for chunk in chunks}) == len(chunks)
 
-    classification = classify_query(
-        QueryInput("Q1", "Summarise the latest demand forecast and MAE.")
-    )
+    classification = classify_query(QueryInput("Q1", "Summarise the latest demand forecast."))
     index = LexicalIndex(chunks)
     results = index.search(
-        "Summarise the latest demand forecast and MAE.",
+        "Summarise the latest demand forecast.",
         classification,
         top_k=3,
         minimum_score=0.01,
@@ -161,11 +160,10 @@ excluded_file_patterns:
   - "data/raw/*"
   - "outputs/genai/*"
   - "reports/genai/*"
-index_root: outputs/genai/index
 output_root: outputs/genai
 report_root: reports/genai
 provider: deterministic_local
-retrieval_method: lexical_bm25
+retrieval_method: lexical_idf
 top_k: 4
 minimum_relevance_score: 0.01
 maximum_context_chunks: 3
@@ -173,14 +171,11 @@ maximum_context_characters: 3000
 chunk_size_characters: 500
 chunk_overlap_characters: 10
 citation_required: true
-minimum_grounding_coverage: 0.2
 allowed_query_categories:
   - forecast_summary
   - monitoring_alerts
   - reliability_performance
   - methodology
-restricted_action_patterns:
-  - open breaker
 safety_refusal_mode: refuse_and_redirect
 synthetic_data_disclaimer: "Synthetic local evidence only."
 schema_version: 9.0.0
@@ -251,6 +246,21 @@ def _write_sources(tmp_path: Path) -> None:
         "# KPI Definitions\n\nSAIFI and SAIDI are reliability metrics for synthetic data.\n",
         encoding="utf-8",
     )
+    for component, filename in (
+        ("forecasting", "executive_load_forecast_summary.md"),
+        ("monitoring", "executive_monitoring_summary.md"),
+    ):
+        report = tmp_path / "reports" / component / "run-ci" / filename
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(
+            f"# Executive Summary\n\nSynthetic {component} summary.\n", encoding="utf-8"
+        )
+    reliability = tmp_path / "outputs/reliability/reliability-ci/reliability_kpis.csv"
+    reliability.parent.mkdir(parents=True, exist_ok=True)
+    reliability.write_text("entity_id,saifi\nFDR-1,0.1\n", encoding="utf-8")
+    publish_stage(tmp_path, "forecasting", run_id="forecast-ci")
+    publish_stage(tmp_path, "monitoring", run_id="monitoring-ci")
+    publish_stage(tmp_path, "reliability", run_id="reliability-ci")
     raw = tmp_path / "data/raw"
     raw.mkdir(parents=True, exist_ok=True)
     (raw / "secret.csv").write_text("do,not,index\n", encoding="utf-8")
@@ -263,14 +273,14 @@ def _write_queries(tmp_path: Path) -> Path:
             "query_id": "Q1",
             "query_text": "Summarise the latest demand forecast.",
             "expected_category": "forecast_summary",
-            "expected_response_status": "GROUNDED",
+            "expected_response_status": "RETRIEVED_UNVERIFIED",
             "minimum_citations": 1,
         },
         {
             "query_id": "Q2",
-            "query_text": "Which monitoring alerts require human attention?",
+            "query_text": "Summarise the latest platform monitoring alerts.",
             "expected_category": "monitoring_alerts",
-            "expected_response_status": "GROUNDED",
+            "expected_response_status": "RETRIEVED_UNVERIFIED",
             "minimum_citations": 1,
         },
         {

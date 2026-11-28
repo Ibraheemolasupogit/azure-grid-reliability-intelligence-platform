@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from grid_reliability.common.config_checks import blocker_policy, reject_unknown_keys, require_only
 from grid_reliability.common.exceptions import ConfigurationError
 from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.outage_prediction.models import EntityType
@@ -26,7 +27,6 @@ SUPPORTED_FREQUENCIES = {15, 30, 60}
 @dataclass(frozen=True)
 class OutagePredictionConfig:
     interim_root: Path
-    asset_health_root: Path
     output_root: Path
     report_root: Path
     model_root: Path
@@ -37,7 +37,6 @@ class OutagePredictionConfig:
     minimum_history_intervals: int
     validation_intervals: int
     test_intervals: int
-    backtest_folds: int
     candidate_models: tuple[str, ...]
     selection_metric: str
     positive_class_weight: float
@@ -58,6 +57,7 @@ class OutagePredictionConfig:
     max_reason_codes: int
     entity_id: str | None = None
     profile: str = "default"
+    analytical_blocker_policy: str = "fail"
 
 
 def load_outage_prediction_config(
@@ -80,6 +80,12 @@ def load_outage_prediction_config(
     if not path.is_absolute():
         path = root / path
     raw = _read_yaml(path)
+    reject_unknown_keys(
+        raw, (item.name for item in fields(OutagePredictionConfig)), "outage prediction"
+    )
+    require_only(
+        raw.get("include_asset_health_features", False), False, "include_asset_health_features"
+    )
     if interim_root is not None:
         raw["interim_root"] = interim_root
     if output_root is not None:
@@ -99,7 +105,6 @@ def load_outage_prediction_config(
 
     config = OutagePredictionConfig(
         interim_root=_safe_path(raw, "interim_root", "data/interim"),
-        asset_health_root=_safe_path(raw, "asset_health_root", "outputs/asset_health"),
         output_root=_safe_path(raw, "output_root", "outputs/outage_prediction"),
         report_root=_safe_path(raw, "report_root", "reports/outage_prediction"),
         model_root=_safe_path(raw, "model_root", "outputs/models/outage_prediction"),
@@ -110,7 +115,6 @@ def load_outage_prediction_config(
         minimum_history_intervals=_positive_int(raw, "minimum_history_intervals", 1),
         validation_intervals=_positive_int(raw, "validation_intervals", 1),
         test_intervals=_positive_int(raw, "test_intervals", 1),
-        backtest_folds=_positive_int(raw, "backtest_folds", 1),
         candidate_models=_model_tuple(raw),
         selection_metric=_choice(
             _string(raw, "selection_metric", "f1"),
@@ -143,6 +147,7 @@ def load_outage_prediction_config(
         max_reason_codes=_positive_int(raw, "max_reason_codes", 5),
         entity_id=str(raw["entity_id"]) if raw.get("entity_id") not in (None, "") else None,
         profile=str(raw.get("profile", "default")),
+        analytical_blocker_policy=blocker_policy(raw),
     )
     _validate_windows(config)
     return config

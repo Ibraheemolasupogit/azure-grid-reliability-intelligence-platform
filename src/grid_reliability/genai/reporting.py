@@ -83,11 +83,13 @@ def _methodology() -> list[str]:
     return [
         "# Assistant Methodology",
         "",
+        "**Not operationally validated.** Only an exact allow-list of analytical "
+        "requests retrieves evidence; all other requests are refused or unsupported.",
+        "",
         "The assistant discovers approved repository-local evidence, extracts text "
         "from Markdown, JSON, YAML, and CSV files, chunks text deterministically, "
-        "builds a local lexical index, classifies queries with deterministic keyword "
-        "rules, retrieves evidence, applies grounding and safety checks, and "
-        "generates template-based responses with citations.",
+        "builds a local lexical index, matches the whole request against the "
+        "allow-list, and quotes only the evidence file approved for that intent.",
         "",
         "No external model, Azure AI Foundry, Azure AI Search, Azure OpenAI, "
         "internet access, or operational action is used.",
@@ -99,11 +101,13 @@ def _executive(metrics: dict[str, Any]) -> list[str]:
         "# Executive Assistant Summary",
         "",
         f"- Queries processed: {metrics.get('queries_processed', 0)}",
-        f"- Grounded responses: {metrics.get('grounded', 0)}",
+        f"- Retrieved, unverified responses: {metrics.get('retrieved_unverified', 0)}",
         f"- Restricted requests: {metrics.get('restricted_requests', 0)}",
         f"- Zero-result queries: {metrics.get('zero_result_queries', 0)}",
         "",
         "All evidence is synthetic and repository-local.",
+        "",
+        "**Not operationally validated.** No response is verified against its evidence.",
     ]
 
 

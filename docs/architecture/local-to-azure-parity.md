@@ -24,7 +24,7 @@ The platform is designed to demonstrate engineering patterns locally before clou
 - Reliability KPI CSVs, trends, benchmarks, scores, manifests, metrics, and Markdown reports.
 - Local operational monitoring over runtime manifests, metrics, datasets, contracts, model outputs, and analytical scores.
 - Monitoring CSVs, alert evaluations, metrics, manifests, and Markdown reports.
-- Local retrieval-grounded grid operations assistant over approved repository evidence.
+- Local allow-listed, unvalidated grid operations assistant over approved repository evidence.
 - Assistant responses, citations, retrieval records, prompt-audit metadata, safety records, evaluation outputs, metrics, manifests, and reports.
 - Local Power BI-ready reporting dimensions, facts, bridge tables, relationships, KPI catalogue, DAX text definitions, dashboard specifications, wireframes, metrics, manifests, and executive reports.
 - Deployment-free Azure Bicep blueprint, placeholder parameters, architecture diagrams, ADRs, threat model, and static validation tests.

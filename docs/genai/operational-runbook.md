@@ -6,6 +6,11 @@ Run the full local demonstration:
 make assistant-demo
 ```
 
+The assistant runs only after current, successful upstream runs exist; otherwise it
+exits 6. In the default profile it is currently refused because outage prediction and
+reliability are blocked. A `--query` run replaces the current response file and run, so rebuild with the
+fixture before reporting.
+
 Run the assistant against existing evidence:
 
 ```bash

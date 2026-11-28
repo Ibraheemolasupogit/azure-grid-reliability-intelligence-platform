@@ -46,16 +46,15 @@ maximum_expected_records:
 quality_error_rate_threshold: 0.01
 quality_warning_rate_threshold: 0.05
 schema_drift_policy: warn
-distribution_drift_method: standardised_mean_difference
-distribution_drift_threshold: 15.0
+distribution_drift_method: absolute_mean_shift
+numeric_drift_threshold: 15.0
+categorical_drift_threshold: 0.2
 forecast_mae_threshold: 500.0
-forecast_wape_threshold: 0.8
+forecast_wape_threshold_percent: 80.0
 forecast_bias_threshold: 500.0
 outage_precision_threshold: 0.0
 outage_recall_threshold: 0.0
 outage_brier_threshold: 0.5
-asset_health_distribution_threshold: 15.0
-reliability_distribution_threshold: 15.0
 alert_severity_mapping:
   DATA_VERY_STALE: HIGH
   COMPONENT_RUN_FAILED: CRITICAL

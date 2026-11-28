@@ -59,3 +59,77 @@ judgements, not measurements. "Owner gate" means the owner decides before work p
 
 Revisit this register at each milestone exit. A risk closes only with linked evidence (test,
 evaluation report or recorded owner decision), not because work was completed.
+
+## 6. E01 evidence and traceability
+
+The sections above are the E00 baseline, kept unchanged. This section records state at E01
+exit. Evidence codes V1–V11 are defined in the
+[E01 record](../milestones/enterprise/e01-trustworthy-local-baseline.md#verification-evidence).
+All evidence is local; the new workflows have not run on GitHub.
+
+### 6.1 Risks
+
+| ID | Original finding | Remediation status | Regression test | Verification evidence | Residual limitation | Assigned milestone |
+| --- | --- | --- | --- | --- | --- | --- |
+| R-01 | Claims the code does not meet | Reduced | `test_assistant_containment.py::test_no_response_can_be_labelled_grounded` | Notices, report labels, corrected docs (V11) | Not every document re-reviewed | Each fix |
+| R-02 | Assistant relied on as safety control | Reduced | `test_assistant_containment.py::test_control_requests_are_refused_without_retrieval`<br>`test_assistant_containment.py::test_evasive_wording_never_reaches_retrieval` | V2, V6, V8 | Not operationally validated | E08 |
+| R-03 | Green CI gives false confidence | Reduced | `test_bicep_validation_status.py::test_validation_status_is_reported_honestly` | V6, V7, V8 | CI not yet run on GitHub; validity untested | E03 onwards |
+| R-04 | Quality run overwrites developer data | Mitigated locally | `test_isolation.py::test_formerly_destructive_tests_leave_seeded_runtime_files_unchanged` | V3, V4, V5 | Guard is test-only | — |
+| R-05 | Failed, stale or mixed runs consumed | Mitigated locally | `test_lineage.py::test_failed_ingestion_propagates_even_after_an_earlier_success`<br>`test_lineage.py::test_reporting_reads_only_current_runs_despite_run_history` | V2, V6, V7 | No concurrency control; filtered runs | E09 |
+| R-06 | Wrong KPI totals reused as facts | Reduced | `test_reporting_integrity.py::test_summing_all_rows_would_triple_count`<br>`test_reporting_integrity.py::test_grain_disagreement_fails_validation` | V2, V6, V8 | D-04, D-09 open; DAX unexecuted | E02, E13 |
+| R-07 | Synthetic data inflates forecast skill | Not started | None | None | Unchanged from E00 | E02, E03 |
+| R-08 | Weather-forecast vintages unavailable | Not started | None | None | Unchanged from E00 | E02 |
+| R-09 | Temporal leakage returns | Not started | None | None | Unchanged from E00 | E02, E03 |
+| R-10 | Joint network risk miscalibrated | Not started | None | None | Unchanged from E00 | E04, E05 |
+| R-11 | Too few tail events | Not started | None | None | Unchanged from E00 | E04 |
+| R-12 | Simulated network overstated | Not started | None | None | Unchanged from E00 | E05 |
+| R-13 | Schedules violate AC limits | Not started | None | None | Unchanged from E00 | E06 |
+| R-14 | Value depends on invented prices | Not started | None | None | Unchanged from E00 | E07 |
+| R-15 | Rebound and non-delivery ignored | Not started | None | None | Unchanged from E00 | E06, E07 |
+| R-16 | Recommendation treated as instruction | Not started | None | None | Unchanged from E00 | E08 |
+| R-17 | Agent invents or follows injected text | Not started | None | None | Unchanged from E00 | E08, E12 |
+| R-18 | New dependencies break reproducibility | Open | None | No new dependency added; `constraints.txt` pins existing ones | Not resolved on CI Python | E02 |
+| R-19 | Solver results vary by platform | Not started | None | None | Unchanged from E00 | E05, E06 |
+| R-20 | Scope breadth prevents finished flagship | Monitored | None | E02 not started | Ongoing | All |
+| R-21 | Refactoring breaks behaviour or history | Monitored | None | M1–M12 records and history unchanged (V11) | Behaviour changes are intentional and listed | All |
+| R-22 | First Azure deployment fails | Not started | None | None | Unchanged from E00 | E14 |
+| R-23 | Unplanned cloud cost | Not started | None | None | Unchanged from E00 | E14 |
+| R-24 | Public or unreachable endpoints | Not started | None | None | Unchanged from E00 | E14 |
+| R-25 | Over-broad CI credentials or roles | Not started | None | None | Unchanged from E00 | E14 |
+| R-26 | Second cloud adds surface; GCP now mandatory later | Not started | None | None | Unchanged from E00 | E15 |
+| R-27 | Public data licence or sensitivity | Not started | None | None | Unchanged from E00 | E02, E11 |
+| R-28 | Unvalidated or unauthenticated serving inputs | Not started | None | None | Unchanged from E00 | E09 |
+
+### 6.2 Audit findings (defects)
+
+| ID (risk) | Original finding | Remediation status | Regression test | Verification evidence | Residual limitation | Assigned milestone |
+| --- | --- | --- | --- | --- | --- | --- |
+| D-01 (R-02) | Paraphrased control requests answered as grounded | Contained | `test_assistant_containment.py::test_control_requests_are_refused_without_retrieval`<br>`test_assistant_containment.py::test_evasive_wording_never_reaches_retrieval` | V2, V6, V8 | Not operationally validated; refusal labels are pattern-based; tests are not independent | E08, E12 |
+| D-02 (R-02) | Unknown entities and unrelated questions grounded; 50-row index | Contained | `test_assistant_containment.py::test_unknown_entity_is_not_supported_by_other_evidence`<br>`test_assistant_containment.py::test_known_entity_quotes_only_its_own_row`<br>`test_assistant_containment.py::test_no_response_can_be_labelled_grounded` | V2, V6, V8 | No claim verification; 50-row cap remains | E08 |
+| D-03 (R-07) | Multi-horizon forecasts identical across horizons | Contained | `test_configuration_behaviour.py::test_unimplemented_setting_values_are_rejected` | V2 | Horizons other than 1 are rejected; no redesign | E03 |
+| D-04 (R-06) | Interrupted customers exceed population served | Contained | `test_data_integrity.py::test_only_counts_above_the_feeder_population_are_implausible`<br>`test_analytical_blockers.py::test_default_profile_blocks_consumers_but_not_forecasting` | V2, V7, V8 | Generator and population unchanged; CI withholds, default fails | E02 |
+| D-05 (R-05) | Default profile: ingestion and reporting fail | Fixed | `test_data_integrity.py::test_assets_are_never_inspected_before_commissioning`<br>`test_data_integrity.py::test_default_profile_ingests_without_invalid_records`<br>`test_reporting_integrity.py::test_pipeline_builds_unique_reconciled_reporting` | V2, V7 | Default profile now stops at analytical blockers (D-04, D-14) | — |
+| D-06 (R-04) | Tests overwrite runtime data and depend on order | Fixed | `test_isolation.py::test_formerly_destructive_tests_leave_seeded_runtime_files_unchanged`<br>`test_isolation.py::test_writing_into_repository_runtime_trees_is_blocked` | V3, V4, V5 | Guard covers data, outputs, reports and dashboard only | — |
+| D-07 (R-05) | Quarantine leaves orphan references | Fixed | `test_data_integrity.py::test_rejecting_an_asset_also_rejects_every_record_that_references_it` | V2, V6, V7, V8 | Checks the relationships defined today | — |
+| D-08 (R-05) | Downstream consumes failed or stale input | Fixed | `test_lineage.py::test_failed_ingestion_propagates_even_after_an_earlier_success`<br>`test_lineage.py::test_changed_artifacts_and_reruns_make_dependants_stale`<br>`test_lineage.py::test_incompatible_receipt_version_and_profile_are_rejected` | V2, V6, V7, V8 | Single local user; filtered runs become current; not tamper-proof | E02 lineage, E09 |
+| D-09 (R-06) | ASAI, denominator and window inconsistent | Open | None | V6 | Aggregate DAX ASAI blank; excluded outages counted; entity ASAI still inconsistent | E02 |
+| D-10 (R-09) | Split leakage for horizons above 1 | Contained | `test_configuration_behaviour.py::test_unimplemented_setting_values_are_rejected` | V2 | Unreachable because horizons above 1 are rejected | E03 |
+| D-11 (R-09) | Seasonal and positional lags misaligned | Contained | `test_configuration_behaviour.py::test_unimplemented_setting_values_are_rejected` | V2 | Positional lags remain; gaps still shift them | E03 |
+| D-12 (R-10) | 80% intervals cover 17-45% | Contained | None | V2 | Labelled uncalibrated; values still emitted | E04 |
+| D-13 (R-07) | Data cannot support forecasting claims | Open | None | — | Labelled SKILL_NOT_DEMONSTRATED | E02, E03 |
+| D-14 (R-11) | Outage evaluation impossible; silent fallback | Contained | `test_analytical_blockers.py::test_default_profile_blocks_consumers_but_not_forecasting` | V2, V7, V8 | Default fails; CI completes with results withheld from claims | E16 |
+| D-15 (R-03) | PR-AUC wrong and metrics not pooled | Open | None | — | Metric still computed and wrong | E16 |
+| D-16 (R-03) | Outage voltage bounds, record order and as-of errors | Partly fixed | `test_data_integrity.py::test_outage_record_order_ignores_ingestion_metadata` | V2 | Voltage bounds and as-of maintenance open | E16 |
+| D-17 (R-06) | Reporting double counting, keys, dimensions, run mixing | Partly fixed | `test_reporting_integrity.py::test_every_grain_gives_the_hand_calculated_system_values`<br>`test_reporting_integrity.py::test_fact_keys_separate_horizons_entity_types_and_source_runs`<br>`test_reporting_integrity.py::test_feeder_and_substation_attributes_come_from_their_own_asset`<br>`test_lineage.py::test_reporting_reads_only_current_runs_despite_run_history`<br>`test_reporting_integrity.py::test_dax_text_restricts_grain_and_withholds_asai` | V2, V6, V8 | DAX never executed; some relationships undeclared | E13 |
+| D-18 (R-12) | Synthetic data not physically coherent | Open | None | — | Unchanged | E02, E05 |
+| D-19 (R-09) | DST generates duplicate and missing hours | Open | None | — | Shipped ranges avoid transitions | E02 |
+| D-20 (R-03) | Monitoring thresholds, units and entity coverage wrong | Partly fixed | `test_configuration_behaviour.py::test_categorical_drift_can_fire_with_shipped_thresholds`<br>`test_configuration_behaviour.py::test_wape_threshold_uses_the_same_unit_as_the_metric`<br>`test_analytical_blockers.py::test_default_profile_blocks_consumers_but_not_forecasting` | V2, V8 | Only the first entity is evaluated | E09 |
+| D-21 (R-03) | No monitoring baseline | Open | None | — | Labelled DRIFT_BASELINE_MISSING | E09 |
+| D-22 (R-22) | Bicep not deployable as designed; skip reported as success | Partly fixed | `test_bicep_validation_status.py::test_validation_status_is_reported_honestly` | V2, V10 | Only status reporting fixed; templates unchanged and not compiled here | E14 |
+| D-23 (R-01) | Asset health lacks scenario diversity | Open | None | — | Labelled unvalidated | E16 |
+| D-24 (R-03) | Inert configuration settings | Partly fixed | `test_configuration_behaviour.py::test_unknown_settings_are_rejected`<br>`test_configuration_behaviour.py::test_unimplemented_setting_values_are_rejected`<br>`test_configuration_behaviour.py::test_shipped_configurations_load` | V2 | Documented no-effect settings remain | E02 |
+| D-25 (R-18) | Reproducibility gaps | Partly fixed | `test_data_integrity.py::test_pinned_clock_makes_analytical_data_byte_identical` | V2 | Constraints not hash-locked or resolved on 3.11; run reports hold timings | E09 |
+| D-26 (R-09) | Further forecasting weaknesses | Open | None | — | Unchanged | E03 |
+| D-27 (R-03) | CI checks only file existence | Partly fixed | `test_reporting_integrity.py::test_pipeline_builds_unique_reconciled_reporting` | V6, V7 | New workflow not yet run on GitHub; no analytical-validity gates | E01 review, E03 |
+| D-28 (R-21) | Duplication and coupling | Open | None | — | Stage coupling reduced by receipts; duplication remains | E02 onwards |
+| D-29 (R-01) | Documentation overstates behaviour | Partly fixed | None | V11 | Portfolio and domain text not exhaustively re-reviewed | Each fix |

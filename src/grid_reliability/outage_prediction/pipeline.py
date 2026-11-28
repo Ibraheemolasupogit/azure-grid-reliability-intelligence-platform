@@ -10,6 +10,16 @@ from pathlib import Path
 from typing import Any
 
 from grid_reliability.common.exceptions import ConfigurationError
+from grid_reliability.common.lineage import (
+    BLOCKED_ANALYTICAL,
+    COMPLETED_WITH_BLOCKERS,
+    EXIT_ANALYTICAL_BLOCK,
+    EXIT_UPSTREAM_BLOCKED,
+    UpstreamError,
+    finish_stage,
+    require_covered,
+    start_stage,
+)
 from grid_reliability.common.metadata import __version__
 from grid_reliability.common.paths import resolve_project_root
 from grid_reliability.common.settings import load_settings
@@ -25,7 +35,7 @@ from grid_reliability.outage_prediction.config import (
     OutagePredictionConfig,
     load_outage_prediction_config,
 )
-from grid_reliability.outage_prediction.data import load_inputs
+from grid_reliability.outage_prediction.data import REQUIRED_DATASETS, load_inputs
 from grid_reliability.outage_prediction.explainability import classify_risk, reason_codes
 from grid_reliability.outage_prediction.features import build_feature_rows, feature_names
 from grid_reliability.outage_prediction.imbalance import class_summary
@@ -45,6 +55,19 @@ from grid_reliability.outage_prediction.reporting import write_reports
 from grid_reliability.outage_prediction.selection import select_model
 from grid_reliability.outage_prediction.splitting import chronological_split
 
+EVALUABLE = "EVALUABLE"
+NOT_EVALUABLE = "NOT_EVALUABLE_NO_HOLDOUT_POSITIVES"
+BLOCKER_NOT_EVALUABLE = "OUTAGE_NOT_EVALUABLE"
+
+
+def _evaluation_status(splits: SplitRows) -> str:
+    """Model selection means nothing unless both holdout splits contain outages."""
+
+    for rows in (splits.validation, splits.test):
+        if not any(row.labelled.label for row in rows):
+            return NOT_EVALUABLE
+    return EVALUABLE
+
 
 @dataclass(frozen=True)
 class OutagePredictionResult:
@@ -57,6 +80,7 @@ class OutagePredictionResult:
     report_paths: dict[str, Path]
     metrics: list[ClassificationMetric]
     prediction_row_count: int
+    blocker: str | None = None
 
 
 def build_run_id(config: OutagePredictionConfig, provided: str | None = None) -> str:
@@ -76,6 +100,18 @@ def run_outage_prediction(
     root = (project_root or resolve_project_root()).resolve()
     settings = load_settings(project_root=root)
     effective_run_id = build_run_id(config, run_id)
+    upstream = start_stage(
+        root,
+        "outage_prediction",
+        run_id=effective_run_id,
+        profile=config.profile,
+        requires=("ingestion",),
+    )
+    require_covered(
+        root,
+        upstream["ingestion"],
+        [config.interim_root / f"{name}.jsonl" for name in REQUIRED_DATASETS],
+    )
     datasets, input_checksums = load_inputs(root / config.interim_root, config)
     panel_rows = build_panel(datasets, config)
     labelled_rows = apply_labels(panel_rows, datasets["outage_history"], config)
@@ -128,7 +164,29 @@ def run_outage_prediction(
         metrics,
         selection,
     )
+    limitations = ["OUTAGE_MODEL_NOT_VALIDATED"]
+    evaluation_status = _evaluation_status(splits)
+    blocker = None if evaluation_status == EVALUABLE else BLOCKER_NOT_EVALUABLE
+    if blocker:
+        limitations.append("OUTAGE_EVALUATION_NOT_EVALUABLE")
+    blocked = blocker is not None and config.analytical_blocker_policy == "fail"
+    finish_stage(
+        root,
+        "outage_prediction",
+        run_id=effective_run_id,
+        profile=config.profile,
+        upstream=upstream,
+        outputs=[*output_paths.values(), *report_paths.values()],
+        limitations=limitations,
+        succeeded=not blocked,
+        stage_status=f"{BLOCKED_ANALYTICAL}_{blocker}"
+        if blocked
+        else COMPLETED_WITH_BLOCKERS
+        if blocker
+        else "PASSED",
+    )
     return OutagePredictionResult(
+        blocker=blocker if blocked else None,
         run_id=effective_run_id,
         selected_model=selection.selected_model,
         prediction_path=output_paths["predictions"],
@@ -250,6 +308,10 @@ def _payloads(
     return {
         "metrics": {
             **base,
+            "evaluation_status": _evaluation_status(splits),
+            "selection_basis": "VALIDATION_METRIC"
+            if selection.validation_score is not None
+            else "FALLBACK_BASELINE_NO_VALIDATION_SCORE",
             "metrics": [asdict(metric) for metric in metrics],
             "calibration": calibration_metadata(
                 config.calibration_method,
@@ -393,12 +455,26 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigurationError as exc:
         parser.error(str(exc))
         return 2
+    except UpstreamError as exc:
+        print({"status": "blocked_upstream", "error": str(exc)})
+        return EXIT_UPSTREAM_BLOCKED
     except OutagePredictionError as exc:
         print({"status": "failed", "error": str(exc)})
         return 3
     except Exception as exc:
         print({"status": "failed", "error": str(exc)})
         return 1
+    if result.blocker:
+        print(
+            {
+                "status": "blocked_analytical",
+                "run_id": result.run_id,
+                "blocker": result.blocker,
+                "detail": "No holdout outages: model selection cannot be evaluated. "
+                "Diagnostic files are not consumable downstream.",
+            }
+        )
+        return EXIT_ANALYTICAL_BLOCK
     print(
         "Outage prediction run "
         f"{result.run_id}: selected_model={result.selected_model}; "

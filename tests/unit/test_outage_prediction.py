@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from grid_reliability.common import ConfigurationError
+from grid_reliability.common.lineage import EXIT_UPSTREAM_BLOCKED
 from grid_reliability.data_generation.config import load_generation_config
 from grid_reliability.data_generation.pipeline import generate_datasets
 from grid_reliability.ingestion.config import load_ingestion_config
@@ -186,7 +187,10 @@ def test_cli_success_filter_and_missing_input_failure(
         )
         == 0
     )
-    assert main(["--config", str(config_path), "--interim-root", "data/not-present"]) == 3
+    assert (
+        main(["--config", str(config_path), "--interim-root", "data/not-present"])
+        == EXIT_UPSTREAM_BLOCKED
+    )
 
 
 def _workspace(tmp_path: Path) -> Path:
@@ -221,7 +225,7 @@ def _write_ingestion_config(workspace: Path) -> Path:
     path.write_text(
         "\n".join(
             [
-                "profile: test",
+                "profile: ci",
                 "source_root: data/raw",
                 "interim_root: data/interim",
                 "quarantine_root: data/quarantine",
@@ -248,8 +252,8 @@ def _write_ingestion_config(workspace: Path) -> Path:
 def _write_prediction_config(workspace: Path, **overrides: object) -> Path:
     values = {
         "profile": "ci",
+        "analytical_blocker_policy": "withhold",
         "interim_root": "data/interim",
-        "asset_health_root": "outputs/asset_health",
         "output_root": "outputs/outage_prediction",
         "report_root": "reports/outage_prediction",
         "model_root": "outputs/models/outage_prediction",
@@ -260,7 +264,6 @@ def _write_prediction_config(workspace: Path, **overrides: object) -> Path:
         "minimum_history_intervals": 1,
         "validation_intervals": 1,
         "test_intervals": 1,
-        "backtest_folds": 1,
         "candidate_models": [
             "prevalence",
             "recent_outage_heuristic",

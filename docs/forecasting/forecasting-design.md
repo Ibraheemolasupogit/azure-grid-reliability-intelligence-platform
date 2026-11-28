@@ -6,7 +6,7 @@ Milestone 4 implements a fully local forecasting workflow over validated interim
 flowchart TD
     interim["Validated interim telemetry"]
     aggregation["Aggregation and alignment"]
-    features["Leakage-safe features"]
+    features["One-step-ahead features"]
     splits["Chronological splits"]
     baselines["Baselines"]
     candidates["Candidate models"]
