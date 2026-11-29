@@ -4,6 +4,10 @@ Standard library only. Memory is the sum of resident sizes over the child's proc
 sampled with ``ps``; a spike shorter than the sampling interval can be missed, and shared
 pages are counted once per process. Run from a disposable copy of the repository.
 
+The stage's process group is stopped when supervision ends, including descendants left
+behind by a stage that exited by itself. A descendant that starts its own session leaves
+the group and is not stopped.
+
 Where macOS ``caffeinate`` exists, idle sleep is prevented only while the stage runs.
 ``seconds`` is elapsed wall-clock time; ``awake_seconds`` uses the monotonic clock, which
 on macOS does not advance while the machine sleeps (closing the lid still sleeps it).
@@ -14,6 +18,7 @@ on macOS does not advance while the machine sleeps (closing the lid still sleeps
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import shutil
@@ -27,6 +32,8 @@ LIMIT_BYTES = 4_000_000_000
 TARGET_BYTES = 2_000_000_000
 SAMPLE_SECONDS = 0.25
 EXIT_MEMORY_LIMIT = 9
+STOP_GRACE_SECONDS = 5.0
+FAILED_CLEANUP_REAP_SECONDS = 1.0
 THREAD_VARIABLES = (
     "OMP_NUM_THREADS",
     "OPENBLAS_NUM_THREADS",
@@ -56,6 +63,74 @@ def tree_rss_bytes(root: int, listing: str) -> int:
     return total
 
 
+class CleanupError(RuntimeError):
+    """Termination of a process group could not be verified."""
+
+
+def live_group_members(group: int) -> list[int]:
+    """Processes in ``group`` that have not exited; zombies await reaping and are not live."""
+
+    listing = subprocess.run(
+        ["ps", "-A", "-o", "pid=,pgid=,stat="], capture_output=True, text=True, check=True
+    ).stdout
+    rows = (line.split() for line in listing.split("\n"))
+    return [
+        int(row[0])
+        for row in rows
+        if len(row) == 3 and int(row[1]) == group and not row[2].startswith("Z")
+    ]
+
+
+def stop_process_group(group: int, *, grace: float | None = None) -> None:
+    """SIGKILL a process group and return only once none of its members is live.
+
+    macOS raises ``PermissionError``, not ``ProcessLookupError``, for a group whose members
+    are all exiting or zombies. The same error means a real refusal if a member stays live,
+    so it is accepted only after ``ps`` shows none; otherwise it is raised. If ``ps`` fails,
+    ``CleanupError`` reports whether the signal was refused, with both errors in its chain.
+    """
+
+    refusal: PermissionError | None = None
+    try:
+        os.killpg(group, signal.SIGKILL)
+    except ProcessLookupError:
+        return  # The group no longer exists.
+    except PermissionError as error:
+        refusal = error
+    deadline = time.monotonic() + (STOP_GRACE_SECONDS if grace is None else grace)
+    while True:
+        try:
+            survivors = live_group_members(group)
+        except Exception as error:
+            if refusal is not None:
+                error.__context__ = refusal
+            signalled = "sent" if refusal is None else f"refused ({refusal})"
+            raise CleanupError(
+                f"Cleanup of process group {group} is unverified: SIGKILL was {signalled} "
+                f"and process inspection failed ({error})"
+            ) from error
+        if not survivors:
+            return
+        if time.monotonic() >= deadline:
+            if refusal is not None:
+                raise refusal
+            raise RuntimeError(f"Processes survived SIGKILL: {survivors}")
+        time.sleep(0.05)
+
+
+def stop_and_reap(process: subprocess.Popen[bytes]) -> None:
+    """Stop the stage's process group and reap the stage, even if stopping fails."""
+
+    try:
+        stop_process_group(process.pid)
+    except BaseException:
+        # Bounded: the stage may still be running. The cleanup error is what gets reported.
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            process.wait(timeout=FAILED_CLEANUP_REAP_SECONDS)
+        raise
+    process.wait()
+
+
 def supervise(command: list[str], *, threads: int, limit: int = LIMIT_BYTES) -> dict[str, object]:
     environment = {**os.environ, **{name: str(threads) for name in THREAD_VARIABLES}}
     started, awake_started = time.time(), time.monotonic()
@@ -75,13 +150,24 @@ def supervise(command: list[str], *, threads: int, limit: int = LIMIT_BYTES) -> 
             peak, samples = max(peak, used), samples + 1
             if used > limit:
                 exceeded = True
-                os.killpg(process.pid, signal.SIGKILL)
                 break
             time.sleep(SAMPLE_SECONDS)
-    finally:
-        if process.poll() is None:
-            os.killpg(process.pid, signal.SIGKILL)
-        process.wait()
+    except BaseException as failure:
+        try:
+            stop_and_reap(process)
+        except BaseException as cleanup_failure:
+            # Both are reported with their own tracebacks; neither replaces the other.
+            raise BaseExceptionGroup(
+                "Supervision failed, and so did process-group cleanup", [failure, cleanup_failure]
+            ) from None
+        raise
+    # Also after a normal exit: descendants may have outlived the stage.
+    try:
+        stop_and_reap(process)
+    except BaseException as cleanup_failure:
+        if exceeded:
+            cleanup_failure.add_note(f"The stage was being stopped for exceeding {limit} bytes.")
+        raise
     return {
         "command": command,
         "seconds": round(time.time() - started, 1),

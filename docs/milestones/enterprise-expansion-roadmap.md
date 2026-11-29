@@ -11,7 +11,9 @@ environments passed; [record](enterprise/e03b-energy-forecasting.md)). E03C-A is
 [record](enterprise/e03c-holdout-protocol.md)). E03C-B1, the frozen fit, is committed as
 `7948101` ([record](enterprise/e03c-b1-frozen-fit.md); both workflows passed, CI on its
 second attempt). E03C-B2, the single 2025 evaluation on synthetic data, completed on
-attempt 1 and awaits owner review ([record](enterprise/e03c-b2-holdout-evaluation.md)).
+attempt 1 ([record](enterprise/e03c-b2-holdout-evaluation.md)). E03 is complete (`c7e3299`;
+the owner reports both workflows passed). E03-M1, a supervisor reliability fix made after
+E03, awaits owner review ([record](enterprise/e03-m1-supervisor-reliability.md)).
 Later milestones remain proposals.
 
 ## Owner decisions (recorded at E02 approval)
@@ -202,7 +204,8 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 | E03B | Baselines, features, ridge and gradient boosting, regional versus pooled comparison, development folds on 2023–2024 only, artefacts and run records | Complete, commit `b40d1cf` ([record](enterprise/e03b-energy-forecasting.md)) |
 | E03C-A | Frozen protocol, run receipt, failed-fit checks, controlled access, persistent attempt ledger, quality-command contract; invented data only | Complete, commit `93d0a3a` ([record](enterprise/e03c-holdout-protocol.md)) |
 | E03C-B1 | Frozen fit on 2023–2024 and pre-holdout threshold validation | Complete, commit `7948101` ([record](enterprise/e03c-b1-frozen-fit.md)) |
-| E03C-B2 | The single authorised 2025 evaluation | Attempt 1 completed and consumed; awaiting owner review ([record](enterprise/e03c-b2-holdout-evaluation.md)) |
+| E03C-B2 | The single authorised 2025 evaluation | Attempt 1 completed and consumed; complete, commit `c7e3299` ([record](enterprise/e03c-b2-holdout-evaluation.md)) |
+| E03-M1 | Forecasting supervisor reliability (R-51); a later code version than the E03 evidence | Fixed locally, uncommitted; awaiting owner review ([record](enterprise/e03-m1-supervisor-reliability.md)) |
 
 ### E04: Probabilistic forecasting and calibration
 
@@ -326,14 +329,11 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 
 ## 6. Decisions needed from the owner
 
-After E03C-B2:
+After E03:
 
-1. Review the [E03C-B2 results and negative findings](enterprise/e03c-b2-holdout-evaluation.md#negative-findings),
-   including positive solar forecasts at night, and decide whether E03 exits. 2025 is now
-   spent as an untouched holdout.
+1. Review [E03-M1](enterprise/e03-m1-supervisor-reliability.md) and, after committing it,
+   check the CI results.
 2. Copy the evidence, attempt ledger and environment archive to another disk.
-3. Decide whether and when to fix the
-   [supervisor CI failure](enterprise/e03c-b2-holdout-evaluation.md#original-intermittent-macos-ci-failure).
 
 Before real data:
 
@@ -343,5 +343,5 @@ Before real data:
 
 ## 7. Recommended next bounded milestone
 
-**Owner review of E03C-B2**, including the E03 exit decision. No further milestone is
-authorised. The 2025 evaluation must not be repeated, and E04 has **not** been started.
+**Owner review of E03-M1.** No further milestone is authorised. The 2025 evaluation must not
+be repeated, and E04 has **not** been started.
