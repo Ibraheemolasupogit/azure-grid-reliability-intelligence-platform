@@ -316,3 +316,31 @@ opened**, and the frozen fit has not been run on the benchmark.
 | --- | --- | --- | --- | --- |
 | R-44 | The owner **provisionally** retains the 5% limit, subject to validation on development data before holdout access: the frozen fit's health gate | `test_energy_forecasting_holdout.py::test_a_failed_fit_keeps_the_holdout_closed` | Not yet run on benchmark data; the validation is in-sample | E03C-B |
 | R-45 | Reduced for **accidental** repetition: attempts are now counted outside run directories, by benchmark and protocol, across protocol versions, under a lock. This replaces section 11's "the attempt record is per run directory" | `test_energy_forecasting_holdout_access.py::test_concurrent_attempts_give_exactly_one_claim`<br>`test_energy_forecasting_holdout_access.py::test_a_killed_attempt_is_recorded_as_interrupted_and_stays_consumed`<br>`test_energy_forecasting_holdout_access.py::test_a_new_protocol_version_does_not_restart_the_count`<br>`test_energy_forecasting_holdout.py::test_a_fresh_copy_of_the_run_cannot_repeat_the_evaluation` | Deliberate bypass is unchanged: no authentication or tamper-evidence; see R-48 | E03C-B, E09 |
+
+## 13. E03C-B1 evidence and traceability
+
+This section records state at E03C-B1 and supersedes earlier sections where they differ;
+they are otherwise unchanged. Evidence is in the
+[E03C-B1 record](../milestones/enterprise/e03c-b1-frozen-fit.md). It is local. The frozen
+fit has now run on the benchmark and passed. **The 2025 holdout has not been opened** and no
+access was attempted. No source or test file changed, so no regression test is new.
+
+### 13.1 New risks
+
+| ID | Risk | L | I | Score | Status and mitigation | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R-50 | The frozen run cannot be evaluated because its environment, benchmark copy or run directory is lost. The interpreter and environment are in temporary storage; the run directory is not backed up | 3 | 3 | 9 | Open. **Owner gate** before E03C-B2. Exact benchmark copied into the run directory; environment fingerprint and checksums recorded | A lost run or changed platform needs a new, disclosed fit and receipt; a lost benchmark copy cannot be rebuilt with the same manifest checksum. Recreating the environment is untested and needs install approval | E03C-B2 |
+
+### 13.2 Updates to existing risks and findings
+
+| ID | E03C-B1 update | Evidence | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- |
+| R-44 | **Reduced.** No false positive: 72 of 72 out-of-fold task-folds, six stale-fit tasks and the in-sample health gate passed, with zero productive-period renewable zeros. The out-of-fold check adds to the in-sample validation. The 5% limit stays provisional until the owner decides | Safeguard results and fit health | The zero observations **cannot calibrate** the 5% value; 2025 false positives remain possible, and a stop after opening consumes the attempt | E03C-B2 |
+| R-46 | Unchanged. Named fault shapes and E03B's real all-zero output were rejected | 108 fit faults, 60 forecast cases, 7 real failed folds | Plausible but wrong forecasts can still pass | E03C-B2 |
+| R-47 | **Reduced for the benchmark:** E03B's exact build was reused, so regeneration is unnecessary if the copy survives. Receipt verified | Matching lineage checksums | Code, platform, package or thread changes still close the receipt; see R-50 | E03C-B2 |
+| R-40 | Held for the frozen models: no all-zero or constant output. The boosting failure is still not fixed or explained | Safeguard results | As in section 11.2 | E03C-B2 |
+| R-43 | E03B evidence and a backup both verified (763 of 763, identical). The frozen run has a receipt and checksums | Entry checks | The E03B backup shares the original's disk volume; the E03C-B1 run has no backup | E09 |
+| R-48 | Unchanged. The ledger does not exist yet because no attempt has been made | Checked before and after | As in section 12.1 | E03C-B2 |
+| R-33 | Held: nothing in 2025 was parsed, trained on or evaluated; labels were limited to values published by the cutoff | [Reserved-year statement](../milestones/enterprise/e03c-b1-frozen-fit.md#reserved-year-statement) | Whole-file checksums and CSV row splitting read 2025 bytes as text; the preserved benchmark copy contains 2025 | E03C-B2 |
+| R-09, R-39 | Held: 701,208 training labels per target match values published by the cutoff | Fit validation | Not tamper-proof | — |
+| R-18 | Unchanged: no dependency added | Environment fingerprint | Not hash-locked | E09 |

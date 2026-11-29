@@ -1,5 +1,10 @@
 # E03C-A: Frozen Holdout Protocol And Evaluation Readiness
 
+**Later update:** committed as `93d0a3a`; the owner reports both workflows and all seven CI
+jobs passed. The frozen fit and development-data threshold validation were run in
+[E03C-B1](e03c-b1-frozen-fit.md). The text below is the E03C-A record as written; its
+statements that the fit has not been run describe that time. 2025 remains unopened.
+
 Status: **implemented locally, with the final acceptance corrections, awaiting owner
 review.** Not committed. Base commit
 `b40d1cf30c570cfa9651cef0bc1af79d7ff4c2f6` (E03B), for which the owner reports both
