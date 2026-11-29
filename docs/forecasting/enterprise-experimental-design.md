@@ -5,8 +5,10 @@ E03A design for forecasting on the synthetic 30-minute benchmark
 [forecasting pipeline](forecasting-design.md), which is unchanged.
 
 **E03B has fitted and evaluated the baselines and candidates on 2023–2024 only**
-([record](../milestones/enterprise/e03b-energy-forecasting.md)); 2025 has not been
-evaluated. E03C-A froze the evaluation protocol
+([record](../milestones/enterprise/e03b-energy-forecasting.md)).
+**Later:** 2025 was evaluated once in E03C-B2
+([record](../milestones/enterprise/e03c-b2-holdout-evaluation.md)); statements below that it
+is unevaluated describe their own milestone. E03C-A froze the evaluation protocol
 ([section 16](#16-e03c-a-frozen-protocol)). All data is invented. **Nothing measured here describes real-world forecasting
 accuracy.** Sections written at E03A keep their wording unless marked.
 

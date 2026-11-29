@@ -9,8 +9,12 @@ This folder documents local short-term electricity demand forecasting over valid
   baselines and candidate models on 2023–2024; synthetic data, 2025 not evaluated
 - [E03C-A record: frozen 2025 holdout protocol](../milestones/enterprise/e03c-holdout-protocol.md)
   and [protocol file](../../configs/holdout_protocol_e03c.json): readiness only, tested on
-  invented data; **2025 has not been evaluated**. Attempts are tracked in a
+  invented data. Attempts are tracked in a
   [persistent local ledger](../milestones/enterprise/e03c-holdout-protocol.md#persistent-attempt-ledger)
+- [E03C-B1 record: frozen fit](../milestones/enterprise/e03c-b1-frozen-fit.md)
+- [E03C-B2 record: the single 2025 evaluation](../milestones/enterprise/e03c-b2-holdout-evaluation.md)
+  and [result tables](results/e03c-b2/evaluation-results.md): attempt 1 is consumed;
+  synthetic data, not real-world accuracy
 - [Forecasting design](forecasting-design.md)
 - [Feature engineering](feature-engineering.md)
 - [Backtesting and metrics](backtesting-and-metrics.md)

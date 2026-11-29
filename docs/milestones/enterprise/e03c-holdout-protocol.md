@@ -3,7 +3,9 @@
 **Later update:** committed as `93d0a3a`; the owner reports both workflows and all seven CI
 jobs passed. The frozen fit and development-data threshold validation were run in
 [E03C-B1](e03c-b1-frozen-fit.md). The text below is the E03C-A record as written; its
-statements that the fit has not been run describe that time. 2025 remains unopened.
+statements that the fit has not been run describe that time. 2025 was later opened once in
+[E03C-B2](e03c-b2-holdout-evaluation.md); statements below that it is unopened also describe
+that time.
 
 Status: **implemented locally, with the final acceptance corrections, awaiting owner
 review.** Not committed. Base commit

@@ -1,5 +1,10 @@
 # E03C-B1: Frozen Model Fitting And Pre-holdout Threshold Validation
 
+**Later update:** committed as `7948101`. The owner accepted the 5% limit, and the single
+evaluation was run in [E03C-B2](e03c-b2-holdout-evaluation.md). The text below is the
+E03C-B1 record as written; its statements about pending decisions, the unopened 2025
+holdout and the missing ledger describe that time.
+
 Status: **run locally, awaiting owner review.** Not committed. Base commit
 `93d0a3a2c693c586b204f14d01289939c0db43fe` (E03C-A), for which the owner reports both
 workflows and all seven CI jobs passed; this was not independently inspected.

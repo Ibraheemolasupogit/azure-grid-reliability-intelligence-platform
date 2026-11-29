@@ -344,3 +344,35 @@ access was attempted. No source or test file changed, so no regression test is n
 | R-33 | Held: nothing in 2025 was parsed, trained on or evaluated; labels were limited to values published by the cutoff | [Reserved-year statement](../milestones/enterprise/e03c-b1-frozen-fit.md#reserved-year-statement) | Whole-file checksums and CSV row splitting read 2025 bytes as text; the preserved benchmark copy contains 2025 | E03C-B2 |
 | R-09, R-39 | Held: 701,208 training labels per target match values published by the cutoff | Fit validation | Not tamper-proof | — |
 | R-18 | Unchanged: no dependency added | Environment fingerprint | Not hash-locked | E09 |
+
+## 14. E03C-B2 evidence and traceability
+
+This section records state after the single 2025 evaluation and supersedes earlier sections
+where they differ; they are otherwise unchanged. Evidence is in the
+[E03C-B2 record](../milestones/enterprise/e03c-b2-holdout-evaluation.md). It is local and
+the data is synthetic. **Attempt 1 completed and is consumed.** No source or test file
+changed, so no regression test is new.
+
+### 14.1 New risks
+
+| ID | Risk | L | I | Score | Status and mitigation | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R-51 | The memory supervisor raises `PermissionError` on macOS after stopping a process tree, losing exit code 9 and the resource record | 2 | 3 | 6 | Open. Seen once in CI on `7948101` (attempt 1; attempt 2 passed). Deliberately not fixed before the evaluation, which would have closed the receipt. The path did not run in the evaluation | Cause is inferred, not reproduced; the CI test can fail intermittently; a real memory stop could be misreported | E09 or an earlier approved fix |
+| R-52 | Reporting gaps limit diagnosis: no monthly results by region or monthly MAE, RMSE or bias, no monthly or paired net-demand results, no saved actuals or per-origin errors | 5 | 2 | 10 | **Accepted by the owner** before the attempt; disclosed | Cannot be filled without another read of 2025, which is not authorised. Future evaluators should save these inside the gate | E04 design |
+| R-53 | Solar forecasts are positive at night, including after clipping, because post-processing removes negatives only | 5 | 2 | 10 | **Observed** in 2025: raw night values above zero at 14,982 of 24,510 day-ahead and 104,229 of 171,571 week-ahead points, up to 0.041 MW. No rule fails on them. Not changed | Physically inconsistent outputs, which also enter net demand. A night rule is a new model version that 2025 cannot assess untouched | E04 |
+
+### 14.2 Updates to existing risks and findings
+
+| ID | E03C-B2 update | Evidence | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- |
+| R-07 | **Open and decisive for any claim.** The frozen ridge beat all three baselines in all six tasks, on data whose weather-driven skill is built in | Evaluation results; E03B investigation | No evidence about real-world accuracy | E03 exit, real data |
+| R-44 | No stop in 2025: all rules passed and there were no productive-period renewable zeros | `prediction_checks.json` | The 5% value remains uncalibrated | Closed for this evaluation |
+| R-46 | Illustrated: forecasts with positive night solar values passed every rule (R-53). High demand was under-forecast | Evaluation results | Rules are not a skill or physics test | E04 |
+| R-33 | 2025 was opened once, through the gate, after authorisation. **It is now spent** as an untouched holdout | Ledger claim and outcome | Later changes cannot be assessed on 2025 as unseen; earlier aggregate exposure remains | E04 design |
+| R-36, R-37 | 2025 scores are close to the 2024 frozen diagnostic for the same ridge settings; wind is about 6% higher | Record comparison | Periods, training length and scales differ, so degradation is not isolated | E04 |
+| R-40 | No all-zero or constant ridge output. The displaced boosting model has no 2025 score, so the override's accuracy effect is unknown | Safeguards | The boosting failure remains unexplained | — |
+| R-45 | One owner-created record was validated and recorded with the claim. The assistant did not write it | Ledger claim | Still no authentication or tamper-evidence | E09 |
+| R-47, R-50 | The evaluation ran with the fit's exact source, platform, packages, threads and benchmark. **R-50 no longer blocks the evaluation** | Gate log and receipt verification | Environment archive restore is untested; the live environment is in temporary storage | E09 |
+| R-43, R-48 | The ledger now exists. Evaluation files and ledger are checksummed and backed up (66 of 66 verified) | Preservation table | **All backups share the originals' disk volume.** The ledger is still ordinary local files | Owner action, E09 |
+| R-09, R-39 | The point-in-time audit found no read after its cutoff in 2025 | Lineage in `prediction_checks.json` | Not tamper-proof | — |
+| R-18 | Unchanged: no dependency added or changed | Gate environment checks | Not hash-locked | E09 |

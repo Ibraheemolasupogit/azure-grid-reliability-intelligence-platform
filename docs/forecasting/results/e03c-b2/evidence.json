@@ -1,0 +1,64 @@
+{
+ "artifact_sha256": {
+  "SHA256SUMS": "c4acfc135aa13674b34f094160638091fa7a2b01c5082ff4b870bf26e8622bc4",
+  "attempts/001/claim.json": "74aae011dbbc2c75c086bddeba8b147827a37f390a74783557d70a1fa8802480",
+  "attempts/001/outcome.json": "54a125ba7bc3610bf8d04c68526d30256f624748b961cb91707055a553479d55",
+  "attempts/001/prediction_checks.json": "d8074432fa89e345e6f762979cbbe9214983ad90db8e5caeea2d08f7d85dc43b",
+  "attempts/001/predictions/demand__day_ahead.npz": "d642794dc83b1939d52207f21e3bb67a81394996297de6dc2d5c356ec87e6585",
+  "attempts/001/predictions/demand__week_ahead.npz": "8e3fb67ff528bd7c32d6341e09a99ef084d3cbeff3c7090baa3797324da06a1c",
+  "attempts/001/predictions/solar__day_ahead.npz": "5081b61879632cde1f44aebb1d5b9133e64c42c585bf01120398f75ed61d416c",
+  "attempts/001/predictions/solar__week_ahead.npz": "d2eba26753dc189c380261e05e08ec0171ec59c938d41468908f3d93a8e3bb68",
+  "attempts/001/predictions/wind__day_ahead.npz": "55048fdd80f75913bfc41863483aca447bfb6f0fc95d344230a9ae0d22389a65",
+  "attempts/001/predictions/wind__week_ahead.npz": "62123c0fb4be79bf6a7050780de64519cb8137b69fd413c765861f3a001e2af8",
+  "attempts/001/results.json": "4deccd3683670ede627401e52d97e5ad069f58a74b99e25aee7abc73f0d17928",
+  "e03c-b2/authorisation_copy.json": "b60169a1a9601f037e3ad1fbe49c3464a512a701771492c331b56ed207c334b4",
+  "e03c-b2/evaluate.log": "939c4635b9c94098db33e415ce6ae6d7a426943db8e401c7492c809d8e1da972",
+  "e03c-b2/invocation.txt": "a6c28beec1ce6994145130fa14617f26d2ae9a2c69f1118a534763746261eddd",
+  "e03c-b2/preclaim_gate.log": "4aa27df182ff7e899dd44f8a5355e06a1f7233be08ccc59b9e939910068ff846",
+  "e03c-b2/preclaim_gate.sh": "45e86498118d1edc5534350e846883f581b8c08b0bda0c57f6e56ad5ba104169",
+  "receipt.json": "68881b78e57280fdba320272913a9ef753cb44bc94ac539edfc6405925e0effe",
+  "resources/20261129T100556-evaluate.json": "56cd38a69c7905dd347963e3b49a915aed1c6246c1de944dd62660bd28b1acf8"
+ },
+ "attempt": {
+  "attempt": 1,
+  "benchmark_key": "27a5d63d10e174607545475518802f9c2a446224ef7b756555bfa4abf70a4793",
+  "claimed_at_utc": "2026-11-29T10:04:57Z",
+  "dataset_sha256": {
+   "demand": "a0d87a2f386c956c000bb3d5d44ce0008d65a9f76a6a05dd1ddbe41bb03b9835",
+   "network_topology": "433c48499f40afe002d4b7007e648fa16546d59ee3541fa5b621406ec07aa442",
+   "renewable_generation": "c48bb1841645d7d06488f7654e75b29fba27e1355aaf5efe31824e78d7830103",
+   "weather_forecasts": "bc8d30f5c902eb34b534e94fa294be3d41288b5f16dc2e5fbf6a01befec30653"
+  },
+  "ledger_id": "9d2f14c6b472abe11230db103cc3307eb9afe0fc2054064f55b8e98d3c6bfd64/001",
+  "mode": "real",
+  "protocol_sha256": "9d2f14c6b472abe11230db103cc3307eb9afe0fc2054064f55b8e98d3c6bfd64",
+  "receipt_sha256": "68881b78e57280fdba320272913a9ef753cb44bc94ac539edfc6405925e0effe"
+ },
+ "authorisation_sha256": "b60169a1a9601f037e3ad1fbe49c3464a512a701771492c331b56ed207c334b4",
+ "backup_checksum_list_sha256": "d2f0a29d82ffb6de75e2e11586be3d38a6152c82c92048c53edf3ff19e7800ca",
+ "evaluation_checksum_list_sha256": "29f3bf0e26b33be99b4e38c0e468c63cbfcb8ebc31f61c89e10a17a5c0298853",
+ "ledger_sha256": {
+  "./holdout-ledger/real/27a5d63d10e174607545475518802f9c2a446224ef7b756555bfa4abf70a4793/9d2f14c6b472abe11230db103cc3307eb9afe0fc2054064f55b8e98d3c6bfd64/001/claim.json": "74aae011dbbc2c75c086bddeba8b147827a37f390a74783557d70a1fa8802480",
+  "./holdout-ledger/real/27a5d63d10e174607545475518802f9c2a446224ef7b756555bfa4abf70a4793/9d2f14c6b472abe11230db103cc3307eb9afe0fc2054064f55b8e98d3c6bfd64/001/outcome.json": "8ae09a1397c995aa7365447f8a4ea3fa2fbbbb0d096da37aaec0b6d6cc790ed5",
+  "./holdout-ledger/real/27a5d63d10e174607545475518802f9c2a446224ef7b756555bfa4abf70a4793/lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "note": "Index compiled after the run from saved files. Not evaluator output. Synthetic data.",
+ "outcome": {
+  "finished_at_utc": "2026-11-29T10:05:56Z",
+  "results_sha256": "4deccd3683670ede627401e52d97e5ad069f58a74b99e25aee7abc73f0d17928",
+  "scored": true,
+  "status": "COMPLETED"
+ },
+ "resources": {
+  "awake_seconds": 60.4,
+  "exit_code": 0,
+  "limit_bytes": 4000000000,
+  "memory_samples": 223,
+  "peak_tree_rss_bytes": 1329070080,
+  "seconds": 60.4,
+  "stopped_for_memory": false,
+  "threads": 4,
+  "worker_processes": 1
+ },
+ "validated_commit": "79481011a84112b998c7fd1718dfefd8783436f6"
+}

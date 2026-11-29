@@ -8,9 +8,11 @@ workflows passed; [record](enterprise/e03a-forecasting-design.md)). E03B is comp
 (commit `b40d1cf`; the owner reports both workflows and all four forecasting matrix
 environments passed; [record](enterprise/e03b-energy-forecasting.md)). E03C-A is complete
 (commit `93d0a3a`; the owner reports both workflows and all seven CI jobs passed;
-[record](enterprise/e03c-holdout-protocol.md)). E03C-B1, the frozen fit, has run locally and
-awaits owner review ([record](enterprise/e03c-b1-frozen-fit.md)); the 2025 evaluation has
-**not** run. Later milestones remain proposals.
+[record](enterprise/e03c-holdout-protocol.md)). E03C-B1, the frozen fit, is committed as
+`7948101` ([record](enterprise/e03c-b1-frozen-fit.md); both workflows passed, CI on its
+second attempt). E03C-B2, the single 2025 evaluation on synthetic data, completed on
+attempt 1 and awaits owner review ([record](enterprise/e03c-b2-holdout-evaluation.md)).
+Later milestones remain proposals.
 
 ## Owner decisions (recorded at E02 approval)
 
@@ -199,8 +201,8 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 | E03A | [Experimental design](../forecasting/enterprise-experimental-design.md), splits, point-in-time safeguards, metric definitions, dependency proposal. No models | Complete, commit `1d79590` ([record](enterprise/e03a-forecasting-design.md)) |
 | E03B | Baselines, features, ridge and gradient boosting, regional versus pooled comparison, development folds on 2023–2024 only, artefacts and run records | Complete, commit `b40d1cf` ([record](enterprise/e03b-energy-forecasting.md)) |
 | E03C-A | Frozen protocol, run receipt, failed-fit checks, controlled access, persistent attempt ledger, quality-command contract; invented data only | Complete, commit `93d0a3a` ([record](enterprise/e03c-holdout-protocol.md)) |
-| E03C-B1 | Frozen fit on 2023–2024 and pre-holdout threshold validation | Run locally, awaiting owner review ([record](enterprise/e03c-b1-frozen-fit.md)) |
-| E03C-B2 | The single authorised 2025 evaluation | **Not started**; separate owner authorisation |
+| E03C-B1 | Frozen fit on 2023–2024 and pre-holdout threshold validation | Complete, commit `7948101` ([record](enterprise/e03c-b1-frozen-fit.md)) |
+| E03C-B2 | The single authorised 2025 evaluation | Attempt 1 completed and consumed; awaiting owner review ([record](enterprise/e03c-b2-holdout-evaluation.md)) |
 
 ### E04: Probabilistic forecasting and calibration
 
@@ -324,11 +326,14 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 
 ## 6. Decisions needed from the owner
 
-Before E03C-B2:
+After E03C-B2:
 
-1. The [E03C-B1 blockers and decisions](enterprise/e03c-b1-frozen-fit.md#blockers-and-owner-decisions):
-   accept or reject the 5% limit, back up the run, preserve the matching environment, and
-   only then decide whether to authorise the 2025 evaluation.
+1. Review the [E03C-B2 results and negative findings](enterprise/e03c-b2-holdout-evaluation.md#negative-findings),
+   including positive solar forecasts at night, and decide whether E03 exits. 2025 is now
+   spent as an untouched holdout.
+2. Copy the evidence, attempt ledger and environment archive to another disk.
+3. Decide whether and when to fix the
+   [supervisor CI failure](enterprise/e03c-b2-holdout-evaluation.md#original-intermittent-macos-ci-failure).
 
 Before real data:
 
@@ -338,5 +343,5 @@ Before real data:
 
 ## 7. Recommended next bounded milestone
 
-**E03C-B2: the single 2025 evaluation**, only after E03C-B1 review and explicit owner
-authorisation. The 2025 evaluation and E04 have **not** been started.
+**Owner review of E03C-B2**, including the E03 exit decision. No further milestone is
+authorised. The 2025 evaluation must not be repeated, and E04 has **not** been started.
