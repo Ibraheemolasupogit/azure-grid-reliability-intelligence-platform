@@ -10,8 +10,10 @@ permissions:
   contents: read
 
 jobs:
-  quality:
-    name: Static checks and test integrity
+  # E03-M2B: these four jobs replaced one sequential job ("Static checks and test integrity").
+  # Each gate uses the same install and commands as before; only scheduling changed.
+  quality-static-coverage:
+    name: Static checks and coverage
     runs-on: ubuntu-latest
     env:
       # Forecasting tests must run here; without the extra they would silently skip.
@@ -43,11 +45,71 @@ jobs:
       - name: Tests with coverage
         run: python -m pytest --cov --cov-report=term-missing
 
+  quality-reverse:
+    name: Tests in reverse order
+    runs-on: ubuntu-latest
+    env:
+      GRID_REQUIRE_FORECASTING: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -c constraints.txt -e ".[dev,forecasting]"
+
       - name: Tests in reverse order
         run: make test-reverse
 
+  quality-isolation:
+    name: Runtime test isolation
+    runs-on: ubuntu-latest
+    env:
+      GRID_REQUIRE_FORECASTING: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -c constraints.txt -e ".[dev,forecasting]"
+
       - name: Tests leave seeded runtime files unchanged
         run: make verify-test-isolation
+
+  quality-independence:
+    name: Individual test independence
+    runs-on: ubuntu-latest
+    env:
+      GRID_REQUIRE_FORECASTING: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -c constraints.txt -e ".[dev,forecasting]"
 
       - name: Every test passes on its own
         run: make verify-test-independence
