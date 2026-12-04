@@ -5,10 +5,6 @@ No models, calibration pools or E04C corpus reads live here. :data:`MEMORY_LIMIT
 themselves cap process memory (see ``scripts/run_energy_forecasting.py``).
 """
 
-from grid_reliability.energy.forecasting.holdout_receipt import (
-    MEMORY_LIMIT_BYTES,
-    MEMORY_TARGET_BYTES,
-)
 from grid_reliability.energy.forecasting.probabilistic.access import (
     AUTHORISATION_DECISION_EVALUATION,
     AUTHORISATION_DECISION_GENERATION,
@@ -66,6 +62,10 @@ from grid_reliability.energy.forecasting.probabilistic.temporal import (
     require_label_at_cutoff,
     require_probabilistic_target,
     require_publication_cutoff,
+)
+from grid_reliability.energy.forecasting.supervisor_budget import (
+    MEMORY_LIMIT_BYTES,
+    MEMORY_TARGET_BYTES,
 )
 
 __all__ = [

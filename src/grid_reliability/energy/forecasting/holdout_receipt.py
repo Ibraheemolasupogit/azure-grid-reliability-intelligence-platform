@@ -15,13 +15,15 @@ from grid_reliability.common.clock import utc_now
 from grid_reliability.data_generation.writers import sha256_file
 from grid_reliability.energy.forecasting import evaluation, experiment, models
 from grid_reliability.energy.forecasting.holdout_access import DatasetIdentity, Schedule
+from grid_reliability.energy.forecasting.supervisor_budget import (
+    MEMORY_LIMIT_BYTES,
+    MEMORY_TARGET_BYTES,
+)
 from grid_reliability.energy.provenance import ProvenanceError
 from grid_reliability.energy.timebase import format_utc
 
 RECEIPT_NAME = "receipt.json"
 SCHEMA = "e03c-receipt-1"
-MEMORY_TARGET_BYTES = 2_000_000_000
-MEMORY_LIMIT_BYTES = 4_000_000_000
 _PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 _SCRIPTS = Path(__file__).resolve().parents[4] / "scripts"
 SUPERVISOR_SCRIPTS = ("run_energy_forecasting.py", "run_holdout_evaluation.py")

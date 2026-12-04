@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from grid_reliability.energy.config import REGION_IDS
-from grid_reliability.energy.forecasting import holdout_receipt
+from grid_reliability.energy.forecasting import supervisor_budget
 from grid_reliability.energy.forecasting.pointintime import ActualSeries, Observation
 from grid_reliability.energy.forecasting.probabilistic import (
     APPROVED_CENTRAL_INTERVAL_LEVELS,
@@ -477,8 +477,8 @@ def test_renamed_directory_without_eval_segment_is_not_blocked(tmp_path: Path) -
 
 
 def test_memory_constants_are_shared_not_enforced_here() -> None:
-    assert MEMORY_LIMIT_BYTES is holdout_receipt.MEMORY_LIMIT_BYTES
-    assert MEMORY_TARGET_BYTES is holdout_receipt.MEMORY_TARGET_BYTES
+    assert MEMORY_LIMIT_BYTES is supervisor_budget.MEMORY_LIMIT_BYTES
+    assert MEMORY_TARGET_BYTES is supervisor_budget.MEMORY_TARGET_BYTES
 
 
 def test_e04c_grant_types_are_stubs_without_on_disk_authorisation() -> None:
