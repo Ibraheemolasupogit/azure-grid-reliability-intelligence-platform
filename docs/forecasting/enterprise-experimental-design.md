@@ -20,6 +20,7 @@ Status of each part:
 | Baselines, features, candidates, comparisons, strata, bootstrap, selection | Implemented in E03B; see [section 15](#15-e03b-implementation-clarifications-and-outcome) |
 | Final 2025 evaluation | Protocol and access path implemented in E03C-A and tested on invented data; **not run** |
 | New dependencies | Approved and adopted in E03B as the optional `forecasting` extra |
+| Probabilistic forecasting | Finalised in E04A — [enterprise-probabilistic-experimental-design.md](enterprise-probabilistic-experimental-design.md); retrospective evidence vs E04C controlled evaluation; E04B after E04A commit + CI; not implemented |
 
 ## 1. What the benchmark provides
 

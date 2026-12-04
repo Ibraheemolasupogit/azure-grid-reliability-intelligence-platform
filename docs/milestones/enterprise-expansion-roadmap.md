@@ -16,9 +16,11 @@ the owner reports both workflows passed). E03-M1 supervisor reliability is on `m
 (`b97f3c3`). E03-M2A documented CI bottlenecks ([record](enterprise/e03-m2a-ci-performance-investigation.md));
 E03-M2B parallel quality gates are **complete** at `ac2044b` ([record](enterprise/e03-m2b-parallel-ci-quality-gates.md));
 post-close-out CI on `81588a1` passed all ten jobs on attempt 1 in **40 min 11 s** (run
-`47325057144`). **E03-M3** Actions modernisation is implemented locally on that baseline
-([record](enterprise/e03-m3-github-actions-modernisation.md)); **not committed** — owner review.
-Later milestones remain proposals.
+`47325057144`). **E03-M3** Actions modernisation is **complete** at `5f6d93e`
+([record](enterprise/e03-m3-github-actions-modernisation.md)); CI `47336387186` and IaC
+`47336387431` passed on attempt 1. **E04A** probabilistic experimental design is **finalised locally**
+([record](enterprise/e04a-probabilistic-forecasting-design.md)); **awaiting commit**. E04B starts
+only after E04A commit and green hosted CI (D-E04-06).
 
 ## Owner decisions (recorded at E02 approval)
 
@@ -212,16 +214,27 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 | E03-M1 | Forecasting supervisor reliability (R-51); a later code version than the E03 evidence | Complete on `main`, `b97f3c3` ([record](enterprise/e03-m1-supervisor-reliability.md)) |
 | E03-M2A | CI performance investigation; no implementation | Complete ([record](enterprise/e03-m2a-ci-performance-investigation.md)) |
 | E03-M2B | Parallel CI quality gates (Rank 1 from M2A); four jobs replace one sequential job | Complete, `ac2044b`; functional acceptance; 43% on `47161765924` attempt 1; all-green **40 min 11 s** on `47325057144` (**29.9%** vs sequential ref); 50% target not met ([record](enterprise/e03-m2b-parallel-ci-quality-gates.md)) |
-| E03-M3 | GitHub Actions modernisation (`checkout`/`setup-python` Node 24); no gate changes | Local only on `81588a1`; awaiting owner commit and green workflows ([record](enterprise/e03-m3-github-actions-modernisation.md)) |
+| E03-M3 | GitHub Actions modernisation (`checkout`/`setup-python` Node 24); no gate changes | Complete, `5f6d93e`; CI `47336387186` 10/10 attempt 1, **40 min 36 s**; IaC `47336387431` attempt 1, 28 s ([record](enterprise/e03-m3-github-actions-modernisation.md)) |
 
 ### E04: Probabilistic forecasting and calibration
 
-- **Depends:** E03.
-- **Mandatory:** quantiles; calibration method fitted without the holdout; pinball loss, CRPS
-  or equivalent, coverage and sharpness by horizon, season and peaks; joint scenarios with
-  dependence and aggregate calibration checks (resolves D-12).
-- **Optional:** alternative conformal or Bayesian methods.
-- **Exit:** pre-declared coverage tolerances met or failures reported.
+- **Depends:** E03. **E03 2025 holdout is consumed and closed.** All **2023–2024** work is
+  **retrospective development/calibration evidence** only. E04 exit uses a **separate
+  seeded evaluation corpus** (proposed seed `20260402`) under **E04C** with owner
+  authorisation ([E04A design](../forecasting/enterprise-probabilistic-experimental-design.md)).
+- **Mandatory:** RBI baseline; block conformal primary candidate; ridge quantile regression
+  challenger; rolling ridge location; pinball, coverage, width, Winkler and calibration
+  diagnostics; training-defined high-demand strata; joint scenarios (resolves D-12).
+- **Optional:** CRPS; boosting for QR (deferred); Bayesian methods.
+- **Exit:** gates G1–G8 on **authorised E04C-B evaluation** only, or
+  `CALIBRATION_NOT_ACHIEVED`. E04B does **not** trigger holdout access.
+
+| Step | Scope | Status |
+| --- | --- | --- |
+| E04A | [Probabilistic experimental design](../forecasting/enterprise-probabilistic-experimental-design.md): retrospective vs controlled evaluation, methods, gates, limitations | Finalised locally; ready for commit ([record](enterprise/e04a-probabilistic-forecasting-design.md)) |
+| E04B | Implement methods; retrospective D/C/R on E03 seed only | After E04A commit + green CI (D-E04-06) |
+| E04C-A | Pin seed `20260402`, calendar, warm-up, generator; protocol; dual authorisation contract | Not started |
+| E04C-B | Owner **evaluation** authorisation; single scored pass | Not authorised |
 
 ### E05: Simulated network model and constraint assessment
 
@@ -350,6 +363,6 @@ Before real data:
 
 ## 7. Recommended next bounded milestone
 
-**Owner decision only.** E03-M2B is closed. **E03-M3** workflow edits are ready for review
-(commit, push, confirm CI `47325057144`-equivalent gates on attempt 1). **E04** is **not**
-authorised. The 2025 evaluation must not be repeated.
+**Owner decision only.** E03-M3 is closed at `5f6d93e`. **Commit finalised E04A**; confirm hosted
+CI; then start **E04B** (D-E04-06). **E04C** needs E04C-A pins (D-E04-07) and **separate**
+generation and evaluation authorisations (D-E04-08). Spent **2025** must not be reopened.

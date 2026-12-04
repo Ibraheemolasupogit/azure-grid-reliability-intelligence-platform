@@ -1,8 +1,8 @@
 # E03-M3: GitHub Actions Modernisation
 
 Baseline commit: **`81588a1`** (validated E03-M2B close-out; CI run `47325057144` all ten jobs
-green on attempt 1 in **40 min 11 s**). Status: **implementation complete locally; awaiting
-owner review.** No commit or push in this milestone session.
+green on attempt 1 in **40 min 11 s**). **Delivered commit: `5f6d93e`.** Status:
+**complete** — owner pushed; hosted workflows green on attempt 1 (see [Verification](#verification-hosted)).
 
 Scope excludes CI performance tuning, new dependencies, holdout access, model refits, and
 cloud deployment.
@@ -60,14 +60,13 @@ reviewing release notes when bumping majors.
 | `tests/unit/test_quality_contract.py` (`test_ci_measures_coverage_only_with_forecasting_tests_required`) | **Pass** |
 | `tests/unit/test_azure_blueprint.py` | **Pass** (6 tests) |
 
-**Not run in this session:** GitHub-hosted workflow execution of the upgraded Actions (requires
-owner commit and push). That is the acceptance gate for closing M3.
+**Hosted validation:** recorded at E03-M3 close-out ([Verification](#verification-hosted)).
 
 ## Residual risks
 
 | Risk | Mitigation / note |
 | --- | --- |
-| First green run not yet observed on `checkout@v5` / `setup-python@v6` | Owner commit; confirm CI + IaC attempt 1 |
+| First green run on `checkout@v5` / `setup-python@v6` | **Closed** at `5f6d93e`, runs `47336387186` / `47336387431` |
 | Self-hosted runners below v2.327.1 | N/A for current `ubuntu-latest` / `macos-latest` matrix; document if self-hosted added later |
 | Major-tag patch drift | Accept or adopt SHA pinning in a future milestone if policy requires |
 | macOS / Node 24 edge cases | Forecasting matrix still exercises `macos-latest`; same as other first-party Node 24 actions |
@@ -77,6 +76,19 @@ owner commit and push). That is the acceptance gate for closing M3.
 Revert workflow files to `actions/checkout@v4` and `actions/setup-python@v5` at baseline
 `81588a1`.
 
+## Verification (hosted)
+
+After commit **`5f6d93e`** (`ci: modernise GitHub Actions to Node.js 24`):
+
+| Workflow | Run | Attempt | Jobs | Wall time |
+| --- | --- | ---: | --- | --- |
+| CI | `47336387186` | 1 | 10/10 success | **40 min 36 s** |
+| IaC | `47336387431` | 1 | 1/1 success | **28 s** |
+
+Node.js 20 **Actions** deprecation warnings: **not found** in hosted logs (see
+[E04A M3 notes](e04a-probabilistic-forecasting-design.md#e03-m3-verification-closes-milestone)
+for search limits). Pip/setuptools license deprecation warnings during install are unrelated.
+
 ## Evidence boundaries
 
-No E04 work, no holdout, no model or receipt changes, no cloud resources.
+No E04 implementation, no holdout, no model or receipt changes, no cloud resources.

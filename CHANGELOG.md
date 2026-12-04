@@ -2,7 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - E03C-A frozen holdout protocol and evaluation readiness
+## [Unreleased] - E04A probabilistic experimental design (finalised, uncommitted)
+
+### Added
+
+- Probabilistic forecasting experimental design: **retrospective evidence** (E03 seed
+  2023–2024) vs **controlled evaluation** (seed `20260402`, E04C); RBI baseline; block
+  conformal primary candidate; ridge QR on seven quantiles; dual E04C authorisations;
+  conformal temporal-dependence and copula trajectory limitations; dependence validation
+  before stochastic optimisation.
+- [E04A milestone record](docs/milestones/enterprise/e04a-probabilistic-forecasting-design.md).
+
+### Changed
+
+- E03-M3 complete at `5f6d93e`; enterprise roadmap and risk register §15 updated.
+- Owner decisions D-E04-06 – D-E04-08 recorded (E04B after E04A commit + CI; E04C-A pins;
+  separate generation vs evaluation authorisation).
+
+## [Released] - E03C-A frozen holdout protocol and evaluation readiness
 
 ### Added
 

@@ -376,3 +376,38 @@ changed, so no regression test is new.
 | R-43, R-48 | The ledger now exists. Evaluation files and ledger are checksummed and backed up (66 of 66 verified) | Preservation table | **All backups share the originals' disk volume.** The ledger is still ordinary local files | Owner action, E09 |
 | R-09, R-39 | The point-in-time audit found no read after its cutoff in 2025 | Lineage in `prediction_checks.json` | Not tamper-proof | — |
 | R-18 | Unchanged: no dependency added or changed | Gate environment checks | Not hash-locked | E09 |
+
+## 15. E04A evidence and traceability
+
+This section records state at E04A (including the design correction) and supersedes
+earlier sections where they differ. Evidence is in the
+[E04A record](../milestones/enterprise/e04a-probabilistic-forecasting-design.md) and
+[probabilistic design](../forecasting/enterprise-probabilistic-experimental-design.md).
+Documentation only; **2025 and E04C corpora were not accessed or generated.** E04A is
+**finalised** for commit; owner decisions D-E04-06 – D-E04-08 recorded in the design §14.
+
+### 15.1 New risks
+
+| ID | Risk | L | I | Score | Status and mitigation | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R-54 | 2024 retrospective scores mistaken for independent holdout evidence | 4 | 4 | 16 | **Mitigated in design:** all 2024 tagged `RETROSPECTIVE_*`; exit only on E04C corpus | E03B point selection on all of 2024 irreversible | E04C |
+| R-55 | Block conformal under-coverage when temporal dependence breaks exchangeability | 3 | 4 | 12 | Within-block pools only; §2.4 between-block diagnostics; empirical coverage claims qualified | Finite-sample conformal validity not claimed | E04C-B |
+| R-56 | Stochastic optimisers use scenarios without joint trajectory validity | 4 | 5 | 20 | §8.4 `dependence_validation_passed`; else `STOCHASTIC_OPT_NOT_APPROVED` | Marginal quantiles still usable with labels | E04C-B, E06 |
+| R-60 | E04B starts before E04A commit or without hosted CI | 2 | 3 | 6 | **Closed by D-E04-06:** E04B only after E04A commit + green CI | Process | E04B |
+| R-57 | Seven-quantile ridge QR exceeds 4 GB on week-ahead grids | 3 | 3 | 9 | Chunked fits, boosting deferred, supervisor exit 9 | Spike blind spot | E04B |
+| R-58 | E04C corpus generated or scored without authorisation | 3 | 5 | 15 | **D-E04-08:** separate generation and evaluation authorisations; `prob-eval` ledger | Not tamper-proof | E04C-A, E04C-B |
+| R-59 | Horizon-overlap purging omitted, inflating calibration on synthetic data | 3 | 4 | 12 | Mandatory rule in design §4.3; tests required in E04B | Purge reduces effective n | E04B |
+
+### 15.2 Updates to existing risks and findings
+
+| ID | E04A update | Regression test | Evidence | Residual limitation | Milestone |
+| --- | --- | --- | --- | --- | --- |
+| R-03 | M3 green on `5f6d93e` | None | CI `47336387186`, IaC `47336387431` | E04C validity pending | E04C-B |
+| R-10 | Copula per region × lead day; §2.5 + §8.4 before stochastic E06; G7/G9 diagnostics | None | Design §2.5, §8 | System-wide trajectories not modeled | E04C-B, E05, E06 |
+| R-11 | Extreme τ report-only on E04C | None | Design §11 | Small tails | E04C-B |
+| R-33 | 2025 closed; E04C disjoint era designed | None | Design §4.4 | Generator knowledge remains | E04C |
+| R-36 | Retrospective 2024 used only for uncertainty method freeze, not exit | None | Design §4.1 | Optimistic development scores | E04B |
+| R-46, R-53 | Night mask, post-process coverage check, training-defined high-demand | None | Design §6 | Implementation pending | E04B |
+| D-12 | Exit calibration on E04C only | None | Design §11 | Legacy emitters until E04B | E04C-B |
+| R-52 | E04C protocol must save actuals and intervals at scoring | None | Design §4.6 | E03C-B2 2025 gaps permanent | E04C-A |
+| R-45, R-48 | New `prob-eval` ledger; same bypass limits as E03C | None | Design §4.5 | Local files | E04C-A |
