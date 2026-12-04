@@ -2,7 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - E04A probabilistic experimental design (finalised, uncommitted)
+## [Unreleased] - E04B.1 probabilistic contracts (local, uncommitted)
+
+### Added
+
+- `grid_reliability.energy.forecasting.probabilistic`: marginal forecast contracts (demand,
+  solar, wind, derived net demand), approved quantile and central-interval schemas,
+  retrospective partition labels, horizon-overlap purging, schema validation, and fail-closed
+  E04C / 2025 access guards; 4 GB memory limit constants re-exported unchanged.
+- [E04B.1 milestone record](docs/milestones/enterprise/e04b.1-probabilistic-contracts.md).
+
+### Changed
+
+- Enterprise roadmap E04 steps; risk register R-59 mitigation; forecasting documentation index.
+
+## [Released] - E04A probabilistic experimental design
 
 ### Added
 
@@ -11,7 +25,8 @@ All notable changes to this project will be documented in this file.
   conformal primary candidate; ridge QR on seven quantiles; dual E04C authorisations;
   conformal temporal-dependence and copula trajectory limitations; dependence validation
   before stochastic optimisation.
-- [E04A milestone record](docs/milestones/enterprise/e04a-probabilistic-forecasting-design.md).
+- [E04A milestone record](docs/milestones/enterprise/e04a-probabilistic-forecasting-design.md)
+  (commit `e6d8908`).
 
 ### Changed
 

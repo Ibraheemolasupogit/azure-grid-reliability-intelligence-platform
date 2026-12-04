@@ -18,9 +18,11 @@ E03-M2B parallel quality gates are **complete** at `ac2044b` ([record](enterpris
 post-close-out CI on `81588a1` passed all ten jobs on attempt 1 in **40 min 11 s** (run
 `47325057144`). **E03-M3** Actions modernisation is **complete** at `5f6d93e`
 ([record](enterprise/e03-m3-github-actions-modernisation.md)); CI `47336387186` and IaC
-`47336387431` passed on attempt 1. **E04A** probabilistic experimental design is **finalised locally**
-([record](enterprise/e04a-probabilistic-forecasting-design.md)); **awaiting commit**. E04B starts
-only after E04A commit and green hosted CI (D-E04-06).
+`47336387431` passed on attempt 1. **E04A** is **committed** at `e6d8908`
+([record](enterprise/e04a-probabilistic-forecasting-design.md)); owner reports CI and IaC passed on
+attempt 1. **E04B.1** contracts and leakage safeguards are **implemented locally**
+([record](enterprise/e04b.1-probabilistic-contracts.md)); **awaiting owner review**. E04B.2 not
+started.
 
 ## Owner decisions (recorded at E02 approval)
 
@@ -231,8 +233,9 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 
 | Step | Scope | Status |
 | --- | --- | --- |
-| E04A | [Probabilistic experimental design](../forecasting/enterprise-probabilistic-experimental-design.md): retrospective vs controlled evaluation, methods, gates, limitations | Finalised locally; ready for commit ([record](enterprise/e04a-probabilistic-forecasting-design.md)) |
-| E04B | Implement methods; retrospective D/C/R on E03 seed only | After E04A commit + green CI (D-E04-06) |
+| E04A | [Probabilistic experimental design](../forecasting/enterprise-probabilistic-experimental-design.md): retrospective vs controlled evaluation, methods, gates, limitations | Complete, commit `e6d8908` ([record](enterprise/e04a-probabilistic-forecasting-design.md)) |
+| E04B.1 | Typed probabilistic contracts, partitions, purging, schema validation, access guards | Implemented locally; awaiting review ([record](enterprise/e04b.1-probabilistic-contracts.md)) |
+| E04B.2+ | RBI, conformal, QR, retrospective D/C/R runs, method freeze | Not started |
 | E04C-A | Pin seed `20260402`, calendar, warm-up, generator; protocol; dual authorisation contract | Not started |
 | E04C-B | Owner **evaluation** authorisation; single scored pass | Not authorised |
 
@@ -363,6 +366,6 @@ Before real data:
 
 ## 7. Recommended next bounded milestone
 
-**Owner decision only.** E03-M3 is closed at `5f6d93e`. **Commit finalised E04A**; confirm hosted
-CI; then start **E04B** (D-E04-06). **E04C** needs E04C-A pins (D-E04-07) and **separate**
-generation and evaluation authorisations (D-E04-08). Spent **2025** must not be reopened.
+**Owner decision only.** E04A is at `e6d8908`. Review **E04B.1**; then start **E04B.2** (methods and
+retrospective runs). **E04C** needs E04C-A pins (D-E04-07) and **separate** generation and
+evaluation authorisations (D-E04-08). Spent **2025** must not be reopened.

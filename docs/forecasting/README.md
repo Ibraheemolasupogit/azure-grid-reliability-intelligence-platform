@@ -8,6 +8,8 @@ This folder documents local short-term electricity demand forecasting over valid
   retrospective evidence (E03 seed) vs controlled evaluation (E04 seed `20260402`); metrics and
   gates on E04C-B only; finalised for commit
 - [E04A record](../milestones/enterprise/e04a-probabilistic-forecasting-design.md)
+- [E04B.1 record](../milestones/enterprise/e04b.1-probabilistic-contracts.md): probabilistic
+  contracts and leakage safeguards (local, uncommitted)
 - [E03B record](../milestones/enterprise/e03b-energy-forecasting.md) and
   [generated development results](results/e03b/development-results.md): 30-minute
   baselines and candidate models on 2023–2024; synthetic data, 2025 not evaluated
