@@ -75,6 +75,8 @@ class PredictionIntervalSet:
 
     target: ProbabilisticTarget
     intervals: tuple[PredictionInterval, ...]
+    point_forecast_mw: float
+    predictive_median_mw: float
 
     def __post_init__(self) -> None:
         if len(self.intervals) != len(APPROVED_CENTRAL_INTERVAL_LEVELS):

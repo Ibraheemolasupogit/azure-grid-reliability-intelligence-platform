@@ -2,14 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - E04B.1 probabilistic contracts (local, uncommitted)
+## [Unreleased] - E04B.2 residual prediction intervals (local, uncommitted)
+
+### Added
+
+- RBI residual extraction (`ORIGIN_OUT_OF_SAMPLE` only), purged calibration pools with
+  starvation merges, empirical central 50/80/90% intervals, interval baselines (persistence,
+  seasonal-naive, climatology), physical post-processing and `PREPROCESS_COVERAGE_SHIFT`
+  diagnostics, pinball / coverage / width / Winkler metrics (stdlib-only).
+- [E04B.2 milestone record](docs/milestones/enterprise/e04b.2-residual-prediction-intervals.md).
+
+### Changed
+
+- Enterprise roadmap E04B.2 row; risk register R-59/R-46/R-53; forecasting documentation index.
+
+## [Released] - E04B.1 probabilistic contracts
 
 ### Added
 
 - `grid_reliability.energy.forecasting.probabilistic`: marginal forecast contracts (demand,
   solar, wind, derived net demand), approved quantile and central-interval schemas,
   retrospective partition labels, horizon-overlap purging, schema validation, and fail-closed
-  E04C / 2025 access guards; 4 GB memory limit constants re-exported unchanged.
+  E04C / 2025 access guards; 4 GB memory constants in `supervisor_budget.py` (no NumPy).
 - [E04B.1 milestone record](docs/milestones/enterprise/e04b.1-probabilistic-contracts.md).
 
 ### Changed

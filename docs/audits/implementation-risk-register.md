@@ -396,7 +396,7 @@ Documentation only; **2025 and E04C corpora were not accessed or generated.** E0
 | R-60 | E04B starts before E04A commit or without hosted CI | 2 | 3 | 6 | **Closed by D-E04-06:** E04B only after E04A commit + green CI | Process | E04B |
 | R-57 | Seven-quantile ridge QR exceeds 4 GB on week-ahead grids | 3 | 3 | 9 | Chunked fits, boosting deferred, supervisor exit 9 | Spike blind spot | E04B |
 | R-58 | E04C corpus generated or scored without authorisation | 3 | 5 | 15 | **D-E04-08:** separate generation and evaluation authorisations; `prob-eval` ledger | Not tamper-proof | E04C-A, E04C-B |
-| R-59 | Horizon-overlap purging omitted, inflating calibration on synthetic data | 3 | 4 | 12 | **Mitigated in E04B.1:** `purging.py` + `test_energy_forecasting_probabilistic.py` | Pool starvation merge still E04B.2+ | E04B.2 |
+| R-59 | Horizon-overlap purging omitted, inflating calibration on synthetic data | 3 | 4 | 12 | **Mitigated in E04B.1–B.2:** `purging.py`, `calibration.py` + tests | Sparse strata may still starve after merge | E04B.3 |
 
 ### 15.2 Updates to existing risks and findings
 
@@ -407,7 +407,7 @@ Documentation only; **2025 and E04C corpora were not accessed or generated.** E0
 | R-11 | Extreme τ report-only on E04C | None | Design §11 | Small tails | E04C-B |
 | R-33 | 2025 closed; E04C disjoint era designed | None | Design §4.4 | Generator knowledge remains | E04C |
 | R-36 | Retrospective 2024 used only for uncertainty method freeze, not exit | None | Design §4.1 | Optimistic development scores | E04B |
-| R-46, R-53 | Night mask, post-process coverage check, training-defined high-demand | None | Design §6 | Implementation pending | E04B |
+| R-46, R-53 | Night mask, post-process coverage check, training-defined high-demand | **Partial (E04B.2):** night solar zero, coverage-shift diagnostic; high-demand strata reporting still open | `postprocess.py`, E04B.2 tests | High-demand pinball strata not wired to runners | E04B.3 |
 | D-12 | Exit calibration on E04C only | None | Design §11 | Legacy emitters until E04B | E04C-B |
 | R-52 | E04C protocol must save actuals and intervals at scoring | None | Design §4.6 | E03C-B2 2025 gaps permanent | E04C-A |
 | R-45, R-48 | New `prob-eval` ledger; same bypass limits as E03C | None | Design §4.5 | Local files | E04C-A |

@@ -16,6 +16,7 @@ from grid_reliability.energy.forecasting.probabilistic.contracts import (
 )
 
 TAIL_TOLERANCE_PP = 1e-9
+CENTRAL_FIFTY_LEVEL = 0.50
 
 
 class ProbabilisticSchemaError(ValueError):
@@ -48,28 +49,59 @@ def validate_quantile_monotone(
         previous = value
 
 
+def validate_interval_endpoints(
+    nominal_level: float,
+    lower_mw: float,
+    upper_mw: float,
+) -> None:
+    """Finite ordered endpoints only; does not relate bounds to the point forecast."""
+
+    validate_finite((lower_mw, upper_mw), context="interval")
+    if nominal_level not in APPROVED_CENTRAL_INTERVAL_LEVELS:
+        raise ProbabilisticSchemaError(f"Unsupported interval level {nominal_level}.")
+    if lower_mw > upper_mw + TAIL_TOLERANCE_PP:
+        raise ProbabilisticSchemaError(
+            f"Central {nominal_level:.0%} interval is not ordered: "
+            f"lower={lower_mw}, upper={upper_mw}."
+        )
+    if upper_mw - lower_mw < 0.0:
+        raise ProbabilisticSchemaError("Interval width is negative.")
+
+
 def validate_central_interval(
     nominal_level: float,
     lower_mw: float,
     median_mw: float,
     upper_mw: float,
 ) -> None:
-    validate_finite((lower_mw, median_mw, upper_mw), context="interval")
-    if nominal_level not in APPROVED_CENTRAL_INTERVAL_LEVELS:
-        raise ProbabilisticSchemaError(f"Unsupported interval level {nominal_level}.")
-    if lower_mw > median_mw or median_mw > upper_mw:
+    """Backward-compatible wrapper: ``median_mw`` must lie inside the band."""
+
+    validate_interval_endpoints(nominal_level, lower_mw, upper_mw)
+    if lower_mw > median_mw + TAIL_TOLERANCE_PP or median_mw > upper_mw + TAIL_TOLERANCE_PP:
         raise ProbabilisticSchemaError(
-            f"Central {nominal_level:.0%} interval is not ordered: "
-            f"lower={lower_mw}, median={median_mw}, upper={upper_mw}."
+            f"Central {nominal_level:.0%} interval does not contain median {median_mw}."
         )
-    if upper_mw - lower_mw < 0.0:
-        raise ProbabilisticSchemaError("Interval width is negative.")
 
 
-def validate_interval_set(interval_set: PredictionIntervalSet, median_mw: float) -> None:
+def validate_interval_set(interval_set: PredictionIntervalSet) -> None:
+    """Nest intervals, keep predictive median inside 50%; point forecast may lie outside."""
+
+    validate_finite(
+        (interval_set.point_forecast_mw, interval_set.predictive_median_mw),
+        context="forecasts",
+    )
     by_level = {item.nominal_level: item for item in interval_set.intervals}
     for item in interval_set.intervals:
-        validate_central_interval(item.nominal_level, item.lower_mw, median_mw, item.upper_mw)
+        validate_interval_endpoints(item.nominal_level, item.lower_mw, item.upper_mw)
+    central = by_level[CENTRAL_FIFTY_LEVEL]
+    median = interval_set.predictive_median_mw
+    below = central.lower_mw > median + TAIL_TOLERANCE_PP
+    above = median > central.upper_mw + TAIL_TOLERANCE_PP
+    if below or above:
+        raise ProbabilisticSchemaError(
+            f"Predictive median {median} lies outside the central {CENTRAL_FIFTY_LEVEL:.0%} "
+            f"interval [{central.lower_mw}, {central.upper_mw}]."
+        )
     for narrower, wider in pairwise(APPROVED_CENTRAL_INTERVAL_LEVELS):
         inner = by_level[narrower]
         outer = by_level[wider]

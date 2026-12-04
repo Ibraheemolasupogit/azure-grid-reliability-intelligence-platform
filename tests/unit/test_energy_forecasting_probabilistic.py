@@ -283,8 +283,8 @@ def test_validate_quantile_forecast_and_interval_set() -> None:
             strict=True,
         )
     )
-    interval_set = PredictionIntervalSet(target, intervals)
-    validate_interval_set(interval_set, median_mw=3.0)
+    interval_set = PredictionIntervalSet(target, intervals, 3.5, 3.0)
+    validate_interval_set(interval_set)
     bad = PredictionIntervalSet(
         target,
         (
@@ -292,9 +292,11 @@ def test_validate_quantile_forecast_and_interval_set() -> None:
             PredictionInterval(0.80, 2.5, 3.5),
             PredictionInterval(0.90, 0.0, 6.0),
         ),
+        3.5,
+        3.0,
     )
     with pytest.raises(ProbabilisticSchemaError, match="nest"):
-        validate_interval_set(bad, median_mw=3.0)
+        validate_interval_set(bad)
 
 
 # Access guards -----------------------------------------------------------------
@@ -410,6 +412,17 @@ def test_week_ahead_windows_adjacent_by_seven_days_are_disjoint() -> None:
     assert not origin_pair_requires_purge(left, right, Horizon.WEEK_AHEAD)
 
 
+def test_interval_set_allows_point_forecast_outside_bands() -> None:
+    target = _prob_target()
+    intervals = (
+        PredictionInterval(0.50, 110.0, 120.0),
+        PredictionInterval(0.80, 105.0, 125.0),
+        PredictionInterval(0.90, 100.0, 130.0),
+    )
+    interval_set = PredictionIntervalSet(target, intervals, 100.0, 115.0)
+    validate_interval_set(interval_set)
+
+
 def test_nested_interval_endpoints_not_only_widths() -> None:
     target = _prob_target(series=ForecastSeries.SOLAR)
     nested = PredictionIntervalSet(
@@ -419,9 +432,11 @@ def test_nested_interval_endpoints_not_only_widths() -> None:
             PredictionInterval(0.80, 1.0, 3.0),
             PredictionInterval(0.90, 0.0, 5.0),
         ),
+        3.0,
+        3.0,
     )
     with pytest.raises(ProbabilisticSchemaError, match="upper bounds do not nest"):
-        validate_interval_set(nested, median_mw=3.0)
+        validate_interval_set(nested)
 
 
 def test_quantile_grid_rejects_wrong_level_count() -> None:
