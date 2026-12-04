@@ -14,7 +14,10 @@ second attempt). E03C-B2, the single 2025 evaluation on synthetic data, complete
 attempt 1 ([record](enterprise/e03c-b2-holdout-evaluation.md)). E03 is complete (`c7e3299`;
 the owner reports both workflows passed). E03-M1 supervisor reliability is on `main`
 (`b97f3c3`). E03-M2A documented CI bottlenecks ([record](enterprise/e03-m2a-ci-performance-investigation.md));
-E03-M2B parallel quality gates are **complete** at `ac2044b` ([record](enterprise/e03-m2b-parallel-ci-quality-gates.md)).
+E03-M2B parallel quality gates are **complete** at `ac2044b` ([record](enterprise/e03-m2b-parallel-ci-quality-gates.md));
+post-close-out CI on `81588a1` passed all ten jobs on attempt 1 in **40 min 11 s** (run
+`47325057144`). **E03-M3** Actions modernisation is implemented locally on that baseline
+([record](enterprise/e03-m3-github-actions-modernisation.md)); **not committed** — owner review.
 Later milestones remain proposals.
 
 ## Owner decisions (recorded at E02 approval)
@@ -208,7 +211,8 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 | E03C-B2 | The single authorised 2025 evaluation | Attempt 1 completed and consumed; complete, commit `c7e3299` ([record](enterprise/e03c-b2-holdout-evaluation.md)) |
 | E03-M1 | Forecasting supervisor reliability (R-51); a later code version than the E03 evidence | Complete on `main`, `b97f3c3` ([record](enterprise/e03-m1-supervisor-reliability.md)) |
 | E03-M2A | CI performance investigation; no implementation | Complete ([record](enterprise/e03-m2a-ci-performance-investigation.md)) |
-| E03-M2B | Parallel CI quality gates (Rank 1 from M2A); four jobs replace one sequential job | Complete, `ac2044b`; functional acceptance; 43% wall-clock reduction on attempt 1 vs sequential reference; 50% target not met ([record](enterprise/e03-m2b-parallel-ci-quality-gates.md)) |
+| E03-M2B | Parallel CI quality gates (Rank 1 from M2A); four jobs replace one sequential job | Complete, `ac2044b`; functional acceptance; 43% on `47161765924` attempt 1; all-green **40 min 11 s** on `47325057144` (**29.9%** vs sequential ref); 50% target not met ([record](enterprise/e03-m2b-parallel-ci-quality-gates.md)) |
+| E03-M3 | GitHub Actions modernisation (`checkout`/`setup-python` Node 24); no gate changes | Local only on `81588a1`; awaiting owner commit and green workflows ([record](enterprise/e03-m3-github-actions-modernisation.md)) |
 
 ### E04: Probabilistic forecasting and calibration
 
@@ -346,5 +350,6 @@ Before real data:
 
 ## 7. Recommended next bounded milestone
 
-**Owner decision only.** E03-M2B is closed. **E03-M3** and **E04** are **not** authorised.
-The 2025 evaluation must not be repeated.
+**Owner decision only.** E03-M2B is closed. **E03-M3** workflow edits are ready for review
+(commit, push, confirm CI `47325057144`-equivalent gates on attempt 1). **E04** is **not**
+authorised. The 2025 evaluation must not be repeated.

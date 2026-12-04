@@ -41,6 +41,26 @@ for workspace contamination.
 **Aggregate semantics:** a green merge still requires every job in the workflow to succeed;
 attempt 1 did not meet that bar because of cancellations.
 
+### Post-close-out verification (`81588a1`)
+
+Documentation close-out commit **`81588a1`** on `main` triggered both workflows on the same
+tree (no workflow file changes in that commit).
+
+| Workflow | Run | Attempt | Outcome | Wall-clock |
+| --- | --- | ---: | --- | ---: |
+| CI | `47325057144` | 1 | All **ten** jobs passed | **40 min 11 s** (owner-verified; API `createdAt`→`updatedAt`) |
+| IaC | `47325057212` | 1 | Passed | **35 s** (owner-verified; API span) |
+
+| Metric | Value | Source |
+| --- | ---: | --- |
+| Sequential reference (pre-M2B) | **57 min 19 s** | Run `46285454723` ([M2A](e03-m2a-ci-performance-investigation.md)) |
+| Parallel complete run (all green, attempt 1) | **40 min 11 s** | Run `47325057144` attempt 1 |
+| Observed reduction | **29.9%** | Owner calculation vs sequential reference |
+
+**Critical path (API, `47325057144` attempt 1):** **Static checks and coverage** **40.13 min**
+(longest job). This run is **not** directly comparable to the **32 min 39 s** span on
+`47161765924` attempt 1 (different scheduling, queueing, and cache state).
+
 ### Wall-clock comparison (owner-verified vs sequential reference)
 
 | Metric | Value | Source |
@@ -122,7 +142,8 @@ under load; attempt 2 supplies that evidence.
 | ≥50% wall-clock vs `46285454723` on first green attempt 1 | **Not met** (43.0%; attempt 1 not fully green) |
 | Parallel architecture | **Accepted** on functional grounds |
 
-Further performance work is **not** part of E03-M2B; **E03-M3** has **not** been started or authorised.
+Further performance work is **not** part of E03-M2B; **E03-M3** (Actions modernisation) is a
+separate milestone ([record](e03-m3-github-actions-modernisation.md)).
 
 ## Branch protection
 
