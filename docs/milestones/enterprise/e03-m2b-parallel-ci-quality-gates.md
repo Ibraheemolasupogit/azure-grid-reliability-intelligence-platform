@@ -1,108 +1,141 @@
 # E03-M2B: Parallel CI Quality Gates
 
-Baseline: `b97f3c3` (pre-change workflow). Status: **implemented locally, uncommitted, awaiting
-owner review.** Implements **Rank 1 only** from
-[E03-M2A](e03-m2a-ci-performance-investigation.md). Reference wall-clock: CI run **`46285454723`**
-(**57.3 min**).
+Baseline workflow: `b97f3c3`. Implementation commit: **`ac2044b`**. Status: **complete, accepted on
+functional grounds.** Implements **Rank 1 only** from
+[E03-M2A](e03-m2a-ci-performance-investigation.md).
+
+This is **not** a clean end-to-end performance benchmark: attempt 1 cancelled two macOS jobs;
+attempt 2 retried the workflow after a long queue gap. Durations below mix owner-verified
+summary figures with GitHub API timestamps where noted.
 
 ## Change summary
 
-The single job **Static checks and test integrity** in `.github/workflows/ci.yml` is replaced
-by **four parallel jobs** on `ubuntu-latest`, Python **3.11**, each with its own checkout,
-`cache: pip`, and `pip install -c constraints.txt -e ".[dev,forecasting]"`.
+The single job **Static checks and test integrity** was replaced by **four parallel jobs** on
+`ubuntu-latest`, Python **3.11**, each with checkout, `cache: pip`, `GRID_REQUIRE_FORECASTING:
+"1"`, and `pip install -c constraints.txt -e ".[dev,forecasting]"`.
 
-| Job key | Display name | Steps (unchanged commands) |
+| Job key | Display name | Gate (unchanged commands) |
 | --- | --- | --- |
-| `quality-static-coverage` | Static checks and coverage | Ruff lint, Ruff format, Mypy, `pytest --cov --cov-report=term-missing` |
+| `quality-static-coverage` | Static checks and coverage | Ruff, Mypy, `pytest --cov --cov-report=term-missing` |
 | `quality-reverse` | Tests in reverse order | `make test-reverse` |
 | `quality-isolation` | Runtime test isolation | `make verify-test-isolation` |
 | `quality-independence` | Individual test independence | `make verify-test-independence` |
 
-**Unchanged:** `on`, `permissions`, `GRID_REQUIRE_FORECASTING: "1"` on all four jobs, Actions
-versions, `ci-profile`, `default-profile`, `forecasting-install` matrix, and `iac.yml`.
-
-**Not done (per scope):** pytest-xdist, worker count changes, new dependencies, pip artefact
-sharing, Actions version bumps.
+`ci-profile`, `default-profile`, `forecasting-install` (Ubuntu and macOS, 3.11 and 3.12), and
+`iac.yml` were not altered in this milestone.
 
 ## Sequencing and shared state
 
-| Former order | Cross-job dependency? | Rationale |
+Parallel jobs do not share workspaces. Isolation and independence each use disposable copies;
+no cross-job ordering is required. This is **stricter** than the former single-runner sequence
+for workspace contamination.
+
+## GitHub verification
+
+| Workflow | Run | Attempt | Outcome |
+| --- | --- | ---: | --- |
+| CI | `47161765924` | 2 | All **ten** jobs passed (owner-verified; functional acceptance) |
+| CI | `47161765924` | 1 | **Eight** jobs passed; **two** macOS forecasting jobs **cancelled**; workflow failed |
+| IaC | `47161765772` | 1 | Passed (owner-verified) |
+
+**Aggregate semantics:** a green merge still requires every job in the workflow to succeed;
+attempt 1 did not meet that bar because of cancellations.
+
+### Wall-clock comparison (owner-verified vs sequential reference)
+
+| Metric | Value | Source |
 | --- | ---: | --- |
-| Static → coverage → reverse → isolation → independence | **No** | Each step only needed the installed tree on **one** runner; none consumed another step’s stdout or workspace artefacts. |
-| Reverse after coverage | **No** | Independent full-suite invocations; reverse does not read coverage data. |
-| Isolation after reverse | **No** | `verify_test_isolation.py` runs pytest in a **disposable copy** with sentinels; it does not depend on the checkout workspace having run tests first. |
-| Independence after isolation | **No** | `verify_test_independence.py` builds its **own copy**, seeds CI stages, then runs each test in a subprocess. |
+| Sequential reference (pre-M2B critical path) | **57 min 19 s** | Run `46285454723` ([M2A](e03-m2a-ci-performance-investigation.md)); owner rounds to 57m 19s |
+| Parallel attempt 1 workflow span | **32 min 39 s** | Owner-verified; API attempt-1 job span **32.63 min** (`47161765924` attempt 1) |
+| Observed reduction | **43.0%** | Owner calculation vs reference |
+| M2A / M2B target (50% wall-clock, attempt 1 all green) | **Not achieved** | 43.0% &lt; 50%; attempt 1 not all green |
 
-The old ordering guarded against **single-runner** contamination (e.g. a test mutating the job
-workspace before the next step). Parallel jobs each start from a **clean checkout**, which is
-**stricter** than running isolation after an in-job full suite on the same tree.
+**Critical path on attempt 1 (measured, API):** **Static checks and coverage** **32.60 min**
+(longest job); independence **25.78 min** ran in parallel and did not extend wall-clock.
 
-`ci-profile` still runs its own before/after pipeline and full `pytest` snapshot; it never
-depended on the `quality` job completing first.
+### Job durations — CI attempt 1 (`47161765924`, measured)
 
-## Branch protection and required checks
+| Job | Conclusion | Duration (min) |
+| --- | --- | ---: |
+| Static checks and coverage | success | 32.60 |
+| Individual test independence | success | 25.78 |
+| Forecasting extra (macos-latest, Python 3.12) | cancelled | 15.02 |
+| Forecasting extra (macos-latest, Python 3.11) | cancelled | 15.02 |
+| Runtime test isolation | success | 11.23 |
+| Forecasting extra (ubuntu-latest, Python 3.12) | success | 11.05 |
+| Tests in reverse order | success | 9.95 |
+| Forecasting extra (ubuntu-latest, Python 3.11) | success | 7.72 |
+| CI profile, before and after tests | success | 1.13 |
+| Default profile blocks where documented | success | 0.40 |
 
-**Checked, not modified:** GitHub API on `main` returned **no** required status checks and **no**
-rulesets (`gh api .../branches/main/protection`, `.../rulesets`).
+**Sum of job durations (attempt 1, billed where jobs ran):** **~129.9 min** (includes partial
+time on cancelled macOS jobs). This is **not** the same as wall-clock.
 
-| If the repo uses… | Owner action after merge |
-| --- | --- |
-| **Workflow-level** “CI must pass” | None; workflow still fails if any job fails. |
-| **Named job** check **Static checks and test integrity** | Replace with four checks (see table above) or require all jobs in the CI workflow. |
-| **Rulesets** not visible to token | Manually confirm in GitHub Settings → Branches / Rules. |
+### Job durations — CI attempt 2 (`47161765924`, measured)
 
-Remote branch protection was **not** changed.
+All ten jobs **success**. Same step commands; macOS forecasting jobs completed.
 
-## Expected performance
+| Job | Duration (min) |
+| --- | ---: |
+| Static checks and coverage | 32.60 |
+| Individual test independence | 25.78 |
+| Forecasting extra (macos-latest, Python 3.12) | 12.80 |
+| Runtime test isolation | 11.23 |
+| Forecasting extra (macos-latest, Python 3.11) | 11.07 |
+| Forecasting extra (ubuntu-latest, Python 3.12) | 11.05 |
+| Tests in reverse order | 9.95 |
+| Forecasting extra (ubuntu-latest, Python 3.11) | 7.72 |
+| CI profile, before and after tests | 1.13 |
+| Default profile blocks where documented | 0.40 |
 
-From **measured** step times on run `46285454723` ([M2A](e03-m2a-ci-performance-investigation.md)):
+**Sum of job durations (attempt 2):** **~123.7 min** (API).
 
-| Metric | Before (1 job) | After (4 jobs, parallel) |
+**Attempt 2 scheduling caveat:** workflow `createdAt` to `updatedAt` spans many hours because
+the retry was queued later; that interval must **not** be used as PR wait time. Use attempt
+job spans (~32.6 min critical path) or attempt-1 owner wall only.
+
+### Runner-minute trade-off (reference vs parallel)
+
+| | Sequential (`46285454723`) | Parallel attempt 2 (measured sum) |
 | --- | ---: | ---: |
-| Critical-path pytest + static | ~57.3 min | **~25–27 min** (max of coverage ~24.5, independence ~13.8, reverse/isolation ~9.2, static ~0.3) |
-| Est. wall-clock vs reference | 57.3 min | **~53–56% reduction** if concurrency matches reference run (utilisation ~1.87×) |
-| Sum of job durations (billing) | ~57 min (quality only) | **~57–59 min** (four installs add ~0.6 min each in parallel billing) |
-| Whole-workflow sum of jobs | ~107 min | **~125–135 min** estimated (quality portion + unchanged parallel jobs) |
+| Workflow wall-clock (parallel scheduling) | 57.3 min | **~32.6 min** critical-path span on attempt 1/2 |
+| Sum of all job durations | 107.2 min | **123.7 min** |
 
-**Acceptance:** first green push after merge: workflow `updatedAt − createdAt` **≤ 29.0 min**
-(50% of 57.3 min), and all jobs green on attempt 1.
+Extra concurrent runners buy shorter critical path at higher billed minutes.
 
-**Risk:** runs like `46265376042` (serialised jobs, ~109 min wall) may recur if account
-concurrency is exhausted (**10 jobs** now vs **7** before).
+## Cancellation and contention
 
-## Validation plan (owner, on GitHub)
-
-1. Commit and push `.github/workflows/ci.yml` and this record.
-2. Confirm workflow **CI** succeeds on attempt 1; note run ID.
-3. Record wall-clock and per-job durations (`gh run view <id> --json jobs`).
-4. Confirm **`quality-static-coverage`** step **Tests with coverage** still enforces **80%**
-   branch coverage (`pyproject.toml` `fail_under`).
-5. Confirm **`forecasting-install`** matrix still passes on Ubuntu and macOS, 3.11 and 3.12.
-6. Confirm **IaC** workflow still passes in parallel.
-7. Update branch protection job names if applicable.
-
-## Bounded local validation (agent, pre-push)
-
-| Check | Result |
+| Observation | Status |
 | --- | --- |
-| `ci.yml` parses as YAML | Pass |
-| Four quality jobs; same `python-version`, install lines, `GRID_REQUIRE_FORECASTING` | Pass (workflow review) |
-| Commands match pre-M2B `quality` steps | Pass |
-| Full suite / coverage | **Not run** (conservation) |
+| Two macOS forecasting jobs cancelled on attempt 1 while Ubuntu and quality jobs finished | **Measured** (API) |
+| **Concurrent workflow / runner contention** as cause of cancellation or queueing | **Unconfirmed** contributing factor (owner + inference; no org concurrency logs in repo) |
+| Ten concurrent CI jobs vs seven before M2B | **Fact**; increases pressure on shared concurrency limits ([M2A](e03-m2a-ci-performance-investigation.md) risk) |
+
+Cancellation **invalidates** using attempt 1 alone as proof that macOS forecasting still passes
+under load; attempt 2 supplies that evidence.
+
+## Performance acceptance outcome
+
+| Criterion | Result |
+| --- | --- |
+| Preserve all gates and matrix | **Met** (attempt 2) |
+| ≥50% wall-clock vs `46285454723` on first green attempt 1 | **Not met** (43.0%; attempt 1 not fully green) |
+| Parallel architecture | **Accepted** on functional grounds |
+
+Further performance work is **not** part of E03-M2B; **E03-M3** has **not** been started or authorised.
+
+## Branch protection
+
+Repo API previously showed no required check names on `main`. If named checks referenced
+**Static checks and test integrity**, migrate to the four quality job display names above.
+Remote settings were not changed in this milestone.
 
 ## Rollback
 
-1. Revert `.github/workflows/ci.yml` to a single `quality` job named **Static checks and test integrity** with the five pytest/integrity steps after static checks (commit `b97f3c3` workflow).
-2. Restore branch protection to require **Static checks and test integrity** if it was migrated.
-3. Push; confirm run timing returns to ~57 min parallel baseline.
+Revert `.github/workflows/ci.yml` at `ac2044b` to the single `quality` job from `b97f3c3` and
+restore any migrated branch-protection names.
 
 ## Evidence boundaries
 
-- No holdout, refit, deployment, or E03 receipt/ledger changes.
-- No commit or push by the agent; owner performs git operations.
-
-## Safe checkpoint
-
-- **Code baseline for comparison:** `b97f3c3` workflow + run **`46285454723`**.
-- **Post-acceptance:** add measured run ID and job table to this section under **Validation
-  results** (owner).
+No holdout access, refitting, deployment, or changes to E03 receipts or attempt ledger in
+this close-out. Documentation only; owner holds commit **`ac2044b`**.
