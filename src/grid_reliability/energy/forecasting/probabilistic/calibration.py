@@ -61,7 +61,7 @@ class CalibrationPoolResult:
             raise ValueError("fallback_level must match merge_level.")
 
 
-def _matches_key(error: OriginForecastError, key: MergedStratumKey) -> bool:
+def matches_merged_stratum(error: OriginForecastError, key: MergedStratumKey) -> bool:
     target = error.target
     finest = stratum_key_for_target(
         series=target.series,
@@ -77,6 +77,33 @@ def _matches_key(error: OriginForecastError, key: MergedStratumKey) -> bool:
     if key.lead_day is not None and finest.lead_day != key.lead_day:
         return False
     return not (key.month is not None and finest.month != key.month)
+
+
+def eligible_calibration_errors(
+    errors: Sequence[OriginForecastError],
+    scoring_origin: ForecastOrigin,
+    horizon: Horizon,
+    *,
+    enforce_conservative_week_gap: bool = False,
+    contributor_partition: RetrospectivePartition | None = None,
+) -> tuple[OriginForecastError, ...]:
+    """Out-of-sample errors eligible for a purged pool at ``scoring_origin``."""
+
+    contributor_origins = {error.contributor_origin for error in errors}
+    purged = purged_calibration_origins(
+        contributor_origins,
+        scoring_origin,
+        horizon,
+        enforce_conservative_week_gap=enforce_conservative_week_gap,
+    )
+    return tuple(
+        _eligible_errors(
+            errors,
+            scoring_origin,
+            frozenset(purged),
+            contributor_partition=contributor_partition,
+        )
+    )
 
 
 def _eligible_errors(
@@ -149,12 +176,14 @@ def purged_residual_pool(
     eligible = _eligible_errors(
         errors, scoring_origin, purged_set, contributor_partition=contributor_partition
     )
-    raw_count = sum(1 for error in eligible if _matches_key(error, MergedStratumKey.finest(finest)))
+    raw_count = sum(
+        1 for error in eligible if matches_merged_stratum(error, MergedStratumKey.finest(finest))
+    )
     merge_sequence = starvation_merge_sequence(finest)
     provenance_set: set[ForecastProvenance] = set()
 
     for index, key in enumerate(merge_sequence):
-        pool_rows = [error for error in eligible if _matches_key(error, key)]
+        pool_rows = [error for error in eligible if matches_merged_stratum(error, key)]
         provenance_set = {row.provenance for row in pool_rows}
         pool = [error.residual_mw for error in pool_rows]
         if len(pool) >= MIN_CALIBRATION_SAMPLES:
@@ -172,7 +201,7 @@ def purged_residual_pool(
             )
 
     final_key = merge_sequence[-1]
-    pool_rows = [error for error in eligible if _matches_key(error, final_key)]
+    pool_rows = [error for error in eligible if matches_merged_stratum(error, final_key)]
     pool = [error.residual_mw for error in pool_rows]
     provenance = tuple(sorted({row.provenance for row in pool_rows}, key=lambda item: item.value))
     status = (

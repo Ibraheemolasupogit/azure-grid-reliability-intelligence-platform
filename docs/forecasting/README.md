@@ -11,7 +11,9 @@ This folder documents local short-term electricity demand forecasting over valid
 - [E04B.1 record](../milestones/enterprise/e04b.1-probabilistic-contracts.md): probabilistic
   contracts and leakage safeguards (`d0988b4`)
 - [E04B.2 record](../milestones/enterprise/e04b.2-residual-prediction-intervals.md): RBI,
-  calibration pools and interval baselines (local, uncommitted)
+  calibration pools and interval baselines (`7ec1323`)
+- [E04B.3 record](../milestones/enterprise/e04b.3-block-conformal-prediction.md): block conformal
+  prediction and dependence diagnostics (local, uncommitted)
 - [E03B record](../milestones/enterprise/e03b-energy-forecasting.md) and
   [generated development results](results/e03b/development-results.md): 30-minute
   baselines and candidate models on 2023–2024; synthetic data, 2025 not evaluated

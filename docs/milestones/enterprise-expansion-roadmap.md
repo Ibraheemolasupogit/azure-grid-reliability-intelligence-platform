@@ -21,9 +21,10 @@ post-close-out CI on `81588a1` passed all ten jobs on attempt 1 in **40 min 11 s
 `47336387431` passed on attempt 1. **E04A** is **committed** at `e6d8908`
 ([record](enterprise/e04a-probabilistic-forecasting-design.md)); owner reports CI and IaC passed on
 attempt 1. **E04B.1** contracts and leakage safeguards are on `main` at **`d0988b4`**
-([record](enterprise/e04b.1-probabilistic-contracts.md)). **E04B.2** RBI and pools are
-**implemented locally** ([record](enterprise/e04b.2-residual-prediction-intervals.md)); **awaiting
-owner review**. E04B.3 not
+([record](enterprise/e04b.1-probabilistic-contracts.md)). **E04B.2** RBI is on `main` at
+**`7ec1323`** ([record](enterprise/e04b.2-residual-prediction-intervals.md)). **E04B.3** block
+conformal is **implemented locally**
+([record](enterprise/e04b.3-block-conformal-prediction.md)); **awaiting owner review**. E04B.4 not
 started.
 
 ## Owner decisions (recorded at E02 approval)
@@ -237,8 +238,9 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 | --- | --- | --- |
 | E04A | [Probabilistic experimental design](../forecasting/enterprise-probabilistic-experimental-design.md): retrospective vs controlled evaluation, methods, gates, limitations | Complete, commit `e6d8908` ([record](enterprise/e04a-probabilistic-forecasting-design.md)) |
 | E04B.1 | Typed probabilistic contracts, partitions, purging, schema validation, access guards | Complete, `d0988b4` ([record](enterprise/e04b.1-probabilistic-contracts.md)) |
-| E04B.2 | RBI, calibration pools, interval baselines, post-process, probabilistic metrics | Implemented locally; awaiting review ([record](enterprise/e04b.2-residual-prediction-intervals.md)) |
-| E04B.3+ | Conformal, QR, retrospective D/C/R runs, method freeze | Not started |
+| E04B.2 | RBI, calibration pools, interval baselines, post-process, probabilistic metrics | Complete, `7ec1323` ([record](enterprise/e04b.2-residual-prediction-intervals.md)) |
+| E04B.3 | Block conformal, finite-sample quantile ranks, block dependence diagnostics | Implemented locally; awaiting review ([record](enterprise/e04b.3-block-conformal-prediction.md)) |
+| E04B.4+ | QR, retrospective D/C/R runs, E04B.6 method selection, method freeze | Not started |
 | E04C-A | Pin seed `20260402`, calendar, warm-up, generator; protocol; dual authorisation contract | Not started |
 | E04C-B | Owner **evaluation** authorisation; single scored pass | Not authorised |
 
