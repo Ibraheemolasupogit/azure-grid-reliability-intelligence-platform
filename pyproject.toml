@@ -95,6 +95,6 @@ warn_unused_configs = true
 
 # These optional forecasting libraries ship no type information.
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "joblib", "threadpoolctl"]
+module = ["sklearn.*", "scipy", "scipy.*", "joblib", "threadpoolctl"]
 ignore_missing_imports = true
 

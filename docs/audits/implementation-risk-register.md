@@ -394,9 +394,9 @@ Documentation only; **2025 and E04C corpora were not accessed or generated.** E0
 | R-55 | Block conformal under-coverage when temporal dependence breaks exchangeability | 3 | 4 | 12 | **Mitigated in E04B.3:** block pools, finite-sample ranks, `CONFORMAL_BLOCK_DEPENDENCE` diagnostics; empirical coverage qualified per §2.4 | Finite-sample conformal validity not claimed | E04C-B |
 | R-56 | Stochastic optimisers use scenarios without joint trajectory validity | 4 | 5 | 20 | §8.4 `dependence_validation_passed`; else `STOCHASTIC_OPT_NOT_APPROVED` | Marginal quantiles still usable with labels | E04C-B, E06 |
 | R-60 | E04B starts before E04A commit or without hosted CI | 2 | 3 | 6 | **Closed by D-E04-06:** E04B only after E04A commit + green CI | Process | E04B |
-| R-57 | Seven-quantile ridge QR exceeds 4 GB on week-ahead grids | 3 | 3 | 9 | Chunked fits, boosting deferred, supervisor exit 9 | Spike blind spot | E04B |
+| R-57 | Seven-quantile ridge QR exceeds 4 GB on week-ahead grids | 3 | 3 | 9 | **Partial (E04B.4):** matrix-in API, ≤3 penalties/τ, multistart+SLSQP certified pool with audit; production path O(n·p) only (stationarity LS (p+1)×n_free, no dense n×n); owner-approved SLSQP as **candidate** not verification reference; 3/63 reference cells fail-closed on provisional ‖g‖≤0.025; runner chunking + E04B.6 grid scale still open | Spike blind spot until E04B.5 runner; extreme τ, small λ may remain uncertifiable | E04B.5, E04B.6 |
 | R-58 | E04C corpus generated or scored without authorisation | 3 | 5 | 15 | **D-E04-08:** separate generation and evaluation authorisations; `prob-eval` ledger | Not tamper-proof | E04C-A, E04C-B |
-| R-59 | Horizon-overlap purging omitted, inflating calibration on synthetic data | 3 | 4 | 12 | **Mitigated in E04B.1–B.3:** purging on RBI and conformal pools + tests | Sparse finest strata may still starve after block filter | E04B.6 |
+| R-59 | Horizon-overlap purging omitted, inflating calibration on synthetic data | 3 | 4 | 12 | **Mitigated in E04B.1–B.4:** purging on RBI, conformal pools and QR training rows + tests | Sparse finest strata may still starve after block filter | E04B.6 |
 
 ### 15.2 Updates to existing risks and findings
 
