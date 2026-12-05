@@ -12,6 +12,7 @@ from grid_reliability.energy.forecasting.probabilistic.quantile_regression.const
     QRIDGE_PENALTIES,
 )
 
+
 @dataclass(frozen=True)
 class QRidgeCandidateRecord:
     """One production-candidate solve attempt (not an offline verification reference)."""

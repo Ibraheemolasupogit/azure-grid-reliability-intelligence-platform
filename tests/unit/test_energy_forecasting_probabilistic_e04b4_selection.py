@@ -3,16 +3,24 @@
 from __future__ import annotations
 
 import pytest
+from forecasting_support import require_forecasting_libraries
 
-from grid_reliability.energy.forecasting.probabilistic.quantile_regression.ridge_fit import (
+numpy = pytest.importorskip("numpy")
+pytest.importorskip("scipy")
+
+from grid_reliability.energy.forecasting.probabilistic.quantile_regression.ridge_fit import (  # noqa: E402
     QuantileRegressionOptimizationError,
+    certified_candidate_search,
     fit_ridge_quantile,
 )
-from grid_reliability.energy.forecasting.probabilistic.quantile_regression.selection import (
+from grid_reliability.energy.forecasting.probabilistic.quantile_regression.selection import (  # noqa: E402
     summarize_reference_fixture_grid,
 )
 
-numpy = pytest.importorskip("numpy")
+
+@pytest.fixture(scope="module", autouse=True)
+def _require_forecasting_stack() -> None:
+    require_forecasting_libraries()
 
 
 def test_selected_candidate_minimises_objective_among_accepted() -> None:
@@ -38,10 +46,6 @@ def test_audit_records_rejection_reasons_on_fail_closed_cell() -> None:
     targets = 1.5 * design[:, 0] - 0.75 * design[:, 1] + rng.normal(scale=0.2, size=50) + 3.0
     with pytest.raises(QuantileRegressionOptimizationError):
         fit_ridge_quantile(design, targets, tau=0.05, penalty=1.0)
-
-    from grid_reliability.energy.forecasting.probabilistic.quantile_regression.ridge_fit import (
-        certified_candidate_search,
-    )
 
     _, _, audit = certified_candidate_search(design, targets, tau=0.05, penalty=1.0)
     assert audit.selected_index is None

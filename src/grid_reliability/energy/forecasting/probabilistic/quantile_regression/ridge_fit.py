@@ -213,7 +213,6 @@ def _record_candidate_attempt(
     penalty: float,
 ) -> tuple[QRidgeCandidateRecord, QRidgeOptimalityDiagnostic | None]:
     from grid_reliability.energy.forecasting.probabilistic.quantile_regression.optimality import (
-        QRidgeOptimalityDiagnostic,
         stationarity_diagnostic,
     )
 
