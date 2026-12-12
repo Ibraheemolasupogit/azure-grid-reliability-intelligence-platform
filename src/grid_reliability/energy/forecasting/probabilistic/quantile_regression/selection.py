@@ -12,6 +12,25 @@ from grid_reliability.energy.forecasting.probabilistic.quantile_regression.const
     QRIDGE_PENALTIES,
 )
 
+REFERENCE_FIXTURE_GRID: tuple[tuple[str, int], ...] = (
+    ("linear_2d", 1),
+    ("skew_1d", 2),
+    ("moderate_2d", 4),
+)
+REFERENCE_FIXTURE_GRID_CELL_COUNT = (
+    len(REFERENCE_FIXTURE_GRID) * len(APPROVED_QUANTILE_LEVELS) * len(QRIDGE_PENALTIES)
+)
+VALID_FIXTURE_FAILURE_KINDS = frozenset(
+    {"solver_failure", "stationarity_rejection", "no_certified_candidate"}
+)
+VALID_CANDIDATE_REJECTION_REASONS = frozenset(
+    {
+        "solver_did_not_converge",
+        "non_finite_parameters",
+        "stationarity_exceeds_provisional_atol",
+    }
+)
+
 
 @dataclass(frozen=True)
 class QRidgeCandidateRecord:
@@ -79,6 +98,32 @@ def _fixture_data(fixture_id: str, seed: int) -> tuple[NDArray[np.float64], NDAr
     return design, targets
 
 
+def assert_reference_fixture_grid_contract(summary: FixtureGridCertificationSummary) -> None:
+    """Partition and uniqueness checks for the 63-cell reference grid (counts are not fixed)."""
+
+    if summary.total != REFERENCE_FIXTURE_GRID_CELL_COUNT:
+        raise AssertionError(
+            f"expected {REFERENCE_FIXTURE_GRID_CELL_COUNT} cells, got {summary.total}"
+        )
+    keys = {(cell.fixture_id, cell.tau, cell.penalty) for cell in summary.cells}
+    if len(keys) != REFERENCE_FIXTURE_GRID_CELL_COUNT:
+        raise AssertionError("duplicate or missing fixture grid cells")
+    partition = (
+        summary.accepted
+        + summary.rejected_solver_failure
+        + summary.rejected_stationarity_only
+        + summary.rejected_no_certified_candidate
+    )
+    if partition != summary.total:
+        raise AssertionError("fixture grid outcome counts do not partition the cells")
+    for cell in summary.cells:
+        if cell.accepted:
+            if cell.failure_kind is not None:
+                raise AssertionError("accepted cell must not carry a failure_kind")
+        elif cell.failure_kind not in VALID_FIXTURE_FAILURE_KINDS:
+            raise AssertionError(f"invalid failure_kind {cell.failure_kind!r}")
+
+
 def summarize_reference_fixture_grid() -> FixtureGridCertificationSummary:
     """Classify all 63 reference tau-lambda cells using the production candidate search."""
 
@@ -86,9 +131,8 @@ def summarize_reference_fixture_grid() -> FixtureGridCertificationSummary:
         certified_candidate_search,
     )
 
-    fixtures = (("linear_2d", 1), ("skew_1d", 2), ("moderate_2d", 4))
     cells: list[FixtureGridCellOutcome] = []
-    for fixture_id, seed in fixtures:
+    for fixture_id, seed in REFERENCE_FIXTURE_GRID:
         design, targets = _fixture_data(fixture_id, seed)
         for tau in APPROVED_QUANTILE_LEVELS:
             for penalty in QRIDGE_PENALTIES:
