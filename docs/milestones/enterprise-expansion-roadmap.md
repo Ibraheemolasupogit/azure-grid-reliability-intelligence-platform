@@ -26,7 +26,7 @@ attempt 1. **E04B.1** contracts and leakage safeguards are on `main` at **`d0988
 conformal is on `main` at **`04f1a0a`**
 ([record](enterprise/e04b.3-block-conformal-prediction.md); CI/IaC passed on attempt 1).
 **E04B.4** ridge quantile regression is **owner-approved locally** (L-BFGS-B multistart + SLSQP certified candidate pool)
-([record](enterprise/e04b.4-ridge-quantile-regression.md)); **awaiting owner review**. E04B.5 not
+([record](enterprise/e04b.4-ridge-quantile-regression.md)); E04B.5 copula scenarios implemented locally ([record](enterprise/e04b.5-gaussian-copula-scenarios.md)); **awaiting owner review**. E04B.6 not
 started.
 
 ## Owner decisions (recorded at E02 approval)
@@ -243,7 +243,8 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 | E04B.2 | RBI, calibration pools, interval baselines, post-process, probabilistic metrics | Complete, `7ec1323` ([record](enterprise/e04b.2-residual-prediction-intervals.md)) |
 | E04B.3 | Block conformal, finite-sample quantile ranks, block dependence diagnostics | Complete, `04f1a0a` ([record](enterprise/e04b.3-block-conformal-prediction.md)) |
 | E04B.4 | Ridge quantile regression (7 τ, L2 pinball, isotonic correction) | Owner-approved locally; certified candidate audit + 60/63 reference grid ([record](enterprise/e04b.4-ridge-quantile-regression.md)) |
-| E04B.5+ | Retrospective D/C/R runs, E04B.6 method selection, method freeze | Not started |
+| E04B.5 | Gaussian copula scenarios (S=200), dependence estimation, diagnostics, streaming | Implemented locally; awaiting owner review ([record](enterprise/e04b.5-gaussian-copula-scenarios.md)) |
+| E04B.6+ | Retrospective D/C/R runs, method selection, method freeze | Not started |
 | E04C-A | Pin seed `20260402`, calendar, warm-up, generator; protocol; dual authorisation contract | Not started |
 | E04C-B | Owner **evaluation** authorisation; single scored pass | Not authorised |
 
