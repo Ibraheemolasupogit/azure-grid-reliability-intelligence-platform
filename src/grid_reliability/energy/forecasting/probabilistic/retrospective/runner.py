@@ -10,7 +10,7 @@ import time
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -106,8 +106,18 @@ from grid_reliability.energy.forecasting.probabilistic.scenarios.streaming impor
 )
 from grid_reliability.energy.forecasting.probabilistic.schema import ProbabilisticSchemaError
 from grid_reliability.energy.forecasting.probabilistic.temporal import require_probabilistic_target
-from grid_reliability.energy.forecasting.splits import Fold, ForecastOrigin, Horizon
+from grid_reliability.energy.forecasting.splits import (
+    FIRST_TRAINING_ORIGIN,
+    LAST_DEVELOPMENT_ORIGIN,
+    Fold,
+    ForecastOrigin,
+    Horizon,
+    ReservedDataError,
+    require_development_interval,
+    require_development_origin,
+)
 from grid_reliability.energy.forecasting.supervisor_budget import MEMORY_TARGET_BYTES
+from grid_reliability.energy.temporal import TemporalIntegrityError
 from grid_reliability.energy.timebase import format_utc, parse_utc
 
 _SERIES = {
@@ -192,6 +202,73 @@ def prepare_retrospective_arrays(
     return {
         tech: prepare_technology(dev, tech, [fold], origins) for tech in ("demand", "solar", "wind")
     }
+
+
+def _training_partition_origin_days() -> frozenset[date]:
+    return frozenset(o.day for o in partition_origins(RetrospectivePartition.TRAINING))
+
+
+def _last_origin_day_in_bundled_development(dev: DevelopmentData) -> date:
+    """Latest origin day whose horizons fit inside bundled actuals (may be before protocol max)."""
+
+    sample = dev.actuals[next(iter(dev.actuals))]
+    cap = min(LAST_DEVELOPMENT_ORIGIN, sample.last_start.date())
+    day = cap
+    while day >= FIRST_TRAINING_ORIGIN:
+        origin = ForecastOrigin(day)
+        try:
+            require_development_origin(origin)
+            require_development_interval(origin.targets(Horizon.WEEK_AHEAD)[-1])
+            return day
+        except (ReservedDataError, TemporalIntegrityError):
+            day -= timedelta(days=1)
+    raise ValueError("Bundled development data has no eligible training origins.")
+
+
+_QR_TRAINING_CALENDAR_CACHE: dict[int, tuple[ForecastOrigin, ...]] = {}
+
+
+def _qr_training_origin_calendar(dev: DevelopmentData) -> tuple[ForecastOrigin, ...]:
+    """**T** partition days present in ``dev`` with point-in-time weather coverage."""
+
+    cached = _QR_TRAINING_CALENDAR_CACHE.get(id(dev))
+    if cached is not None:
+        return cached
+    last_day = _last_origin_day_in_bundled_development(dev)
+    probe = ForecastOrigin(last_day)
+    while last_day >= FIRST_TRAINING_ORIGIN:
+        try:
+            prepare_technology(dev, "demand", [Fold("qr-training-probe", (probe,))], (probe,))
+            origins = tuple(
+                origin
+                for origin in partition_origins(RetrospectivePartition.TRAINING)
+                if origin.day <= last_day
+            )
+            _QR_TRAINING_CALENDAR_CACHE[id(dev)] = origins
+            return origins
+        except TemporalIntegrityError:
+            last_day -= timedelta(days=7)
+            probe = ForecastOrigin(last_day)
+    raise ValueError("Could not materialise QR training calendar from bundled development data.")
+
+
+def resolve_qr_penalty_training_arrays(
+    dev: DevelopmentData,
+    scoring_prepared: Mapping[str, TechnologyData],
+    scoring_origins: Sequence[ForecastOrigin],
+) -> dict[str, TechnologyData]:
+    """Full **T** expanding history for partition-D QR penalty fits (E04A §4.2).
+
+    Bounded preflight passes a short ``scoring_origins`` list; penalty selection must still
+    train on every chronologically eligible row through ``fit_cutoff``, not only origins present
+    in the scoring fold. When the run already spans all of **T**, reuse ``scoring_prepared``.
+    """
+
+    training_days = _training_partition_origin_days()
+    scoring_days = {origin.day for origin in scoring_origins}
+    if training_days <= scoring_days:
+        return dict(scoring_prepared)
+    return prepare_retrospective_arrays(dev, _qr_training_origin_calendar(dev))
 
 
 def _contributor_forecasts_path(run_dir: Path) -> Path:
@@ -465,6 +542,14 @@ def run_retrospective_benchmark(config: RetrospectiveRunConfig) -> Retrospective
             raise ValueError("Checkpoint protocol_sha256 does not match current protocol.")
     dev = load_development_data(config.benchmark_root)
     prepared = prepare_retrospective_arrays(dev, config.origins)
+    qr_prepared: dict[str, TechnologyData] | None = None
+
+    def _qr_prepared() -> dict[str, TechnologyData]:
+        nonlocal qr_prepared
+        if qr_prepared is None:
+            qr_prepared = resolve_qr_penalty_training_arrays(dev, prepared, origins)
+        return qr_prepared
+
     start_at = 0
     if checkpoint.last_completed_origin_day:
         from datetime import date
@@ -540,16 +625,26 @@ def run_retrospective_benchmark(config: RetrospectiveRunConfig) -> Retrospective
                     publication_cutoff=origin.issued_at,
                 )
                 if on_selection:
-                    rows = expanding_training_rows(data, dev, region_index, pos, origin, horizon)
-                    if rows.target.size >= 30:
+                    audits_week_rows = (
+                        horizon is Horizon.WEEK_AHEAD
+                        and horizon not in config.qr_penalty_horizons
+                        and config.qr_audit_week_ahead_rows
+                    )
+                    scores_penalties = horizon in config.qr_penalty_horizons and (
+                        config.qr_penalty_max_regions == 0
+                        or region_index < config.qr_penalty_max_regions
+                    )
+                    if audits_week_rows or scores_penalties:
+                        qr_data = _qr_prepared()[technology]
+                        qr_pos = qr_data.origin_position(origin)
+                        rows = expanding_training_rows(
+                            qr_data, dev, region_index, qr_pos, origin, horizon
+                        )
+                    if (audits_week_rows or scores_penalties) and rows.target.size >= 30:
                         design = rows.raw
                         y = rows.target * rows.norm
                         seed_material = f"{origin.day}/{technology}/{region_id}/{horizon.name}"
-                        if (
-                            horizon is Horizon.WEEK_AHEAD
-                            and horizon not in config.qr_penalty_horizons
-                            and config.qr_audit_week_ahead_rows
-                        ):
+                        if audits_week_rows:
                             sample = cap_training_rows(
                                 design,
                                 y,
@@ -559,10 +654,7 @@ def run_retrospective_benchmark(config: RetrospectiveRunConfig) -> Retrospective
                             qr_training_row_totals.append(sample.rows_total)
                             if sample.subsampled:
                                 qr_training_subsampled += 1
-                        elif horizon in config.qr_penalty_horizons and (
-                            config.qr_penalty_max_regions == 0
-                            or region_index < config.qr_penalty_max_regions
-                        ):
+                        elif scores_penalties:
                             for penalty in QRIDGE_PENALTIES:
                                 qr_attempts += 1
                                 try:

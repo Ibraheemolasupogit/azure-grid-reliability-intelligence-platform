@@ -12,6 +12,12 @@ from grid_reliability.energy.forecasting.splits import Horizon
 
 # Certified fits use the same SLSQP / stationarity gates; subsampling applies only to
 # partition-D penalty scoring, not production QR intervals on E04C.
+#
+# Week-ahead cap (R-57): E04A §4.2 requires the full expanding **T** window at each cutoff.
+# Week-ahead expanding matrices exceed memory targets (~160k+ rows x p); partition-**D** penalty
+# selection therefore draws a deterministic SHA-256 subsample of at most
+# ``WEEK_AHEAD_QR_TRAINING_ROW_CAP`` rows. Day-ahead selection uses a separate higher cap
+# (``DAY_AHEAD_QR_TRAINING_ROW_CAP``); production E04C ridge QR is uncapped.
 WEEK_AHEAD_QR_TRAINING_ROW_CAP = 8_192
 DAY_AHEAD_QR_TRAINING_ROW_CAP = 32_768
 

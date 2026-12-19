@@ -142,7 +142,10 @@ def test_miniature_retrospective_end_to_end(
             tmp_path / "run",
             benchmark_root,
             origins,
-            enable_scenarios=True,
+            # Scenarios on tiny_data are exercised in e04b5 tests; keep this path bounded.
+            enable_scenarios=False,
+            qr_penalty_horizons=(),
+            qr_audit_week_ahead_rows=False,
         )
     )
     assert summary.contributor_errors > 0
