@@ -91,6 +91,7 @@ from grid_reliability.energy.forecasting.probabilistic.contracts import (
 from grid_reliability.energy.forecasting.probabilistic.evidence import (
     EvidenceClass,
     RetrospectivePartition,
+    calibration_contributor_exclusions,
     classify_origin,
     partition_origins,
     retrospective_partitions,
@@ -300,6 +301,7 @@ __all__ = [
     "build_rbi_intervals",
     "calendar_lag_autocorrelation",
     "calendar_lag_score_pairs",
+    "calibration_contributor_exclusions",
     "central_interval_endpoints",
     "central_intervals_from_quantiles",
     "chronologically_before",

@@ -14,6 +14,7 @@ from grid_reliability.energy.forecasting.probabilistic.contracts import (
     PredictionIntervalSet,
     ProbabilisticTarget,
 )
+from grid_reliability.energy.forecasting.probabilistic.evidence import RetrospectivePartition
 from grid_reliability.energy.forecasting.probabilistic.intervals import (
     IntervalConstructionError,
     residual_based_interval_set,
@@ -40,6 +41,8 @@ def build_rbi_intervals(
     calibration_errors: tuple[OriginForecastError, ...],
     horizon: Horizon | None = None,
     enforce_conservative_week_gap: bool = False,
+    contributor_partition: RetrospectivePartition | None = None,
+    exclude_contributor_partitions: frozenset[RetrospectivePartition] = frozenset(),
 ) -> RBIResult:
     """Form empirical intervals for one target using purged calibration residuals."""
 
@@ -57,6 +60,8 @@ def build_rbi_intervals(
         hor,
         finest,
         enforce_conservative_week_gap=enforce_conservative_week_gap,
+        contributor_partition=contributor_partition,
+        exclude_contributor_partitions=exclude_contributor_partitions,
     )
     if not pool_allows_calibrated_intervals(pool):
         failure = pool.status.value if pool.effective_pool_size else "EMPTY_RESIDUAL_POOL"

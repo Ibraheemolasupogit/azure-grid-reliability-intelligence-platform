@@ -86,6 +86,7 @@ def eligible_calibration_errors(
     *,
     enforce_conservative_week_gap: bool = False,
     contributor_partition: RetrospectivePartition | None = None,
+    exclude_contributor_partitions: frozenset[RetrospectivePartition] = frozenset(),
 ) -> tuple[OriginForecastError, ...]:
     """Out-of-sample errors eligible for a purged pool at ``scoring_origin``."""
 
@@ -102,6 +103,7 @@ def eligible_calibration_errors(
             scoring_origin,
             frozenset(purged),
             contributor_partition=contributor_partition,
+            exclude_contributor_partitions=exclude_contributor_partitions,
         )
     )
 
@@ -112,6 +114,7 @@ def _eligible_errors(
     purged_set: frozenset[ForecastOrigin],
     *,
     contributor_partition: RetrospectivePartition | None,
+    exclude_contributor_partitions: frozenset[RetrospectivePartition] = frozenset(),
 ) -> list[OriginForecastError]:
     receiver_cutoff = receiving_calibration_cutoff(scoring_origin)
     kept: list[OriginForecastError] = []
@@ -124,6 +127,11 @@ def _eligible_errors(
             continue
         if contributor_partition is not None and not _origin_in_partition(
             error.contributor_origin, contributor_partition
+        ):
+            continue
+        if exclude_contributor_partitions and any(
+            _origin_in_partition(error.contributor_origin, excluded)
+            for excluded in exclude_contributor_partitions
         ):
             continue
         if error.provenance is not ForecastProvenance.ORIGIN_OUT_OF_SAMPLE:
@@ -162,6 +170,7 @@ def purged_residual_pool(
     *,
     enforce_conservative_week_gap: bool = False,
     contributor_partition: RetrospectivePartition | None = None,
+    exclude_contributor_partitions: frozenset[RetrospectivePartition] = frozenset(),
 ) -> CalibrationPoolResult:
     """Collect signed residuals for one scoring origin and stratum with purging and merges."""
 
@@ -174,7 +183,11 @@ def purged_residual_pool(
     )
     purged_set = frozenset(purged)
     eligible = _eligible_errors(
-        errors, scoring_origin, purged_set, contributor_partition=contributor_partition
+        errors,
+        scoring_origin,
+        purged_set,
+        contributor_partition=contributor_partition,
+        exclude_contributor_partitions=exclude_contributor_partitions,
     )
     raw_count = sum(
         1 for error in eligible if matches_merged_stratum(error, MergedStratumKey.finest(finest))

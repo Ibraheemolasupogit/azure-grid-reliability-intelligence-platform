@@ -26,7 +26,7 @@ attempt 1. **E04B.1** contracts and leakage safeguards are on `main` at **`d0988
 conformal is on `main` at **`04f1a0a`**
 ([record](enterprise/e04b.3-block-conformal-prediction.md); CI/IaC passed on attempt 1).
 **E04B.4** ridge quantile regression is **owner-approved locally** (L-BFGS-B multistart + SLSQP certified candidate pool)
-([record](enterprise/e04b.4-ridge-quantile-regression.md)); E04B.5 copula scenarios implemented locally ([record](enterprise/e04b.5-gaussian-copula-scenarios.md)); **awaiting owner review**. E04B.6 not
+([record](enterprise/e04b.4-ridge-quantile-regression.md)); E04B.5 copula scenarios implemented locally ([record](enterprise/e04b.5-gaussian-copula-scenarios.md)); **awaiting owner review**. **E04B.6 checkpoint CLOSED** — integration complete on working tree; bounded preflight evidence recorded; **statistical feasibility + full retrospective BLOCKED** ([record](enterprise/e04b.6-retrospective-integration.md)).
 started.
 
 ## Owner decisions (recorded at E02 approval)
@@ -244,7 +244,8 @@ E03 is delivered in separately reviewed steps. The list above is the exit for al
 | E04B.3 | Block conformal, finite-sample quantile ranks, block dependence diagnostics | Complete, `04f1a0a` ([record](enterprise/e04b.3-block-conformal-prediction.md)) |
 | E04B.4 | Ridge quantile regression (7 τ, L2 pinball, isotonic correction) | Owner-approved locally; certified candidate audit + 60/63 reference grid ([record](enterprise/e04b.4-ridge-quantile-regression.md)) |
 | E04B.5 | Gaussian copula scenarios (S=200), dependence estimation, diagnostics, streaming | Implemented locally; awaiting owner review ([record](enterprise/e04b.5-gaussian-copula-scenarios.md)) |
-| E04B.6+ | Retrospective D/C/R runs, method selection, method freeze | Not started |
+| E04B.6 | Retrospective runner, method selection, receipts, preflight | Implemented locally; preflight only ([record](enterprise/e04b.6-retrospective-integration.md)) |
+| E04B.7+ | Full D/C/R benchmark, method-freeze receipt on pinned benchmark | Awaiting E04B.6 preflight approval |
 | E04C-A | Pin seed `20260402`, calendar, warm-up, generator; protocol; dual authorisation contract | Not started |
 | E04C-B | Owner **evaluation** authorisation; single scored pass | Not authorised |
 

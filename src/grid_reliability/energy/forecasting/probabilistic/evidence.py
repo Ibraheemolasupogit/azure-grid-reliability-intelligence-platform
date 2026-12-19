@@ -100,3 +100,13 @@ def assert_e04b_origins(origins: Iterable[ForecastOrigin]) -> None:
 
     for origin in origins:
         assert_retrospective_evidence(classify_origin(origin), context=f"origin {origin.day}")
+
+
+def calibration_contributor_exclusions(
+    scoring_origin: ForecastOrigin,
+) -> frozenset[RetrospectivePartition]:
+    """Partitions blocked from calibrating method comparison on partition **D** (E04A §4.1)."""
+
+    if classify_origin(scoring_origin) is EvidenceClass.RETROSPECTIVE_SELECTION:
+        return frozenset({RetrospectivePartition.CALIBRATION})
+    return frozenset()

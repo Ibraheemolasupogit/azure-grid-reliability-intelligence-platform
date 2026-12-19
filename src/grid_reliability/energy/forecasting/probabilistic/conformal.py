@@ -254,6 +254,7 @@ def purged_conformal_score_pool(
     block_catalog: ConformalBlockCatalog | None = None,
     enforce_conservative_week_gap: bool = False,
     contributor_partition: RetrospectivePartition | None = None,
+    exclude_contributor_partitions: frozenset[RetrospectivePartition] = frozenset(),
 ) -> ConformalPoolResult:
     """Block-filtered, purged absolute-score pool with RBI starvation rules."""
 
@@ -266,6 +267,7 @@ def purged_conformal_score_pool(
         finest,
         enforce_conservative_week_gap=enforce_conservative_week_gap,
         contributor_partition=contributor_partition,
+        exclude_contributor_partitions=exclude_contributor_partitions,
     )
     signed = base.residuals
     scores = tuple(abs(value) for value in signed)
@@ -276,6 +278,7 @@ def purged_conformal_score_pool(
         horizon,
         enforce_conservative_week_gap=enforce_conservative_week_gap,
         contributor_partition=contributor_partition,
+        exclude_contributor_partitions=exclude_contributor_partitions,
     )
     pool_rows = tuple(
         error for error in eligible if matches_merged_stratum(error, base.effective_key)
@@ -320,6 +323,7 @@ def build_conformal_intervals(
     horizon: Horizon | None = None,
     enforce_conservative_week_gap: bool = False,
     contributor_partition: RetrospectivePartition | None = None,
+    exclude_contributor_partitions: frozenset[RetrospectivePartition] = frozenset(),
 ) -> ConformalResult:
     """Form block-conformal intervals for one target.
 
@@ -345,6 +349,7 @@ def build_conformal_intervals(
         block_catalog=catalog,
         enforce_conservative_week_gap=enforce_conservative_week_gap,
         contributor_partition=contributor_partition,
+        exclude_contributor_partitions=exclude_contributor_partitions,
     )
     synthetic = CalibrationPoolResult(
         pool.signed_residuals,
